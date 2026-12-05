@@ -1,0 +1,7 @@
+dist/
+dist-newstyle/
+.stack-work/
+*.o
+*.hi
+*~
+.DS_Store
