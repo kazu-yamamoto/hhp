@@ -192,6 +192,7 @@ test-suite spec
         hspec >=1.7.1,
         process,
         syb,
+        time,
         ghc-boot
 
     if flag(hlint)

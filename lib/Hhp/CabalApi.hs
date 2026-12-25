@@ -56,7 +56,7 @@ import Control.Monad (filterM, when)
 import Data.List (isPrefixOf)
 import Data.Maybe (fromMaybe, listToMaybe, mapMaybe, maybeToList)
 import Data.Set (fromList, toList)
-import System.Directory (doesDirectoryExist, doesFileExist)
+import System.Directory (doesDirectoryExist, doesFileExist, getModificationTime)
 import System.Environment (lookupEnv)
 import System.FilePath (
     dropExtension,
@@ -84,16 +84,14 @@ getCompilerOptions
 getCompilerOptions ghcopts cradle pkgDesc hsFile = do
     -- IOException lets callers go without the cabal file.
     when (null components) $ throwIO $ userError $ cfile ++ " has no components"
-    mdist <- findDistDir rdir pkgDesc
+    dist <- findDistDir rdir pkgDesc $ map fst components
     -- Libraries are also loaded from their sources.
-    genDirs <- case mdist of
-        Nothing -> return cabalBuildDirs
-        Just dist -> concat <$> mapM (generatedDirs dist . fst) components
+    genDirs <- concat <$> mapM (generatedDirs dist . fst) components
     let (comp, binfo) =
             maybe (unsafeHead "getCompilerOptions" components) snd $
                 findComponent cradle pkgDesc hsFile
-    macroDirs <- maybe (return cabalBuildDirs) (`generatedDirs` comp) mdist
-    gopts <- getGHCOptions ghcopts cradle (map (rdir </>) macroDirs) binfo
+    macroDirs <- generatedDirs dist comp
+    gopts <- getGHCOptions ghcopts cradle macroDirs binfo
     let idirs = includeDirectories rdir wdir $ cabalSourceDirs buildInfos ++ genDirs
     dbPkgs <- ghcPkgListEx (cradlePkgDbStack cradle)
     let compOpt = CompilerOptions gopts idirs (depPkgs dbPkgs)
@@ -133,10 +131,6 @@ lookup3 k (t@(a, _, _) : ls)
 ----------------------------------------------------------------
 -- Include directories for modules
 
--- | Directories for generated files of "cabal v1-build".
-cabalBuildDirs :: [FilePath]
-cabalBuildDirs = ["dist/build", "dist/build/autogen"]
-
 includeDirectories :: FilePath -> FilePath -> [FilePath] -> [FilePath]
 includeDirectories cdir wdir dirs = uniqueAndSort (extdirs ++ [cdir, wdir])
   where
@@ -144,10 +138,36 @@ includeDirectories cdir wdir dirs = uniqueAndSort (extdirs ++ [cdir, wdir])
     expand "." = cdir
     expand subdir = cdir </> subdir
 
--- | Finding the directory where "cabal build" puts files of this package.
---   "dist-newstyle" is in a parent directory if "cabal.project" is there.
-findDistDir :: FilePath -> PackageDescription -> IO (Maybe FilePath)
-findDistDir rdir pd = do
+-- | Where files are generated.
+data DistDir
+    = -- | "dist" of "cabal v1-build" and Setup.hs
+      DistV1 FilePath
+    | -- | The package directory in "dist-newstyle" of "cabal build"
+      DistV2 FilePath
+
+-- | Finding the directory for generated files.
+--   If both "dist" and "dist-newstyle" exist, the one configured later is used.
+findDistDir :: FilePath -> PackageDescription -> [ComponentName] -> IO DistDir
+findDistDir rdir pd cnames = do
+    mv2 <- findDistV2 rdir pd
+    case mv2 of
+        Nothing -> return $ DistV1 v1
+        Just v2 -> do
+            t1 <- configuredTime [v1]
+            t2 <-
+                configuredTime
+                    [d </> opt | c <- cnames, let d = v2 </> componentDir c, opt <- optDirs]
+            return $ if t1 > t2 then DistV1 v1 else DistV2 v2
+  where
+    v1 = rdir </> "dist"
+    configuredTime dirs = do
+        files <- filterM doesFileExist $ map (</> "setup-config") dirs
+        times <- mapM getModificationTime files
+        return $ if null times then Nothing else Just $ maximum times
+
+-- | "dist-newstyle" is in a parent directory if "cabal.project" is there.
+findDistV2 :: FilePath -> PackageDescription -> IO (Maybe FilePath)
+findDistV2 rdir pd = do
     ver <- getGHC
     let sub =
             "dist-newstyle"
@@ -163,19 +183,38 @@ findDistDir rdir pd = do
       where
         dir' = takeDirectory dir
 
+-- | Directories which depend on the optimization level.
+optDirs :: [FilePath]
+optDirs = ["", "noopt", "opt"]
+
+-- | The directory of a component in the package directory of "dist-newstyle".
+componentDir :: ComponentName -> FilePath
+componentDir cname = case cname of
+    MainLib -> ""
+    SubLib n -> "l" </> n
+    Exe n -> "x" </> n
+    Test n -> "t" </> n
+    Bench n -> "b" </> n
+
+componentName :: ComponentName -> String
+componentName cname = case cname of
+    MainLib -> ""
+    SubLib n -> n
+    Exe n -> n
+    Test n -> n
+    Bench n -> n
+
 -- | Existing directories which contain generated files of the component.
-generatedDirs :: FilePath -> ComponentName -> IO [FilePath]
-generatedDirs dist cname = filterM doesDirectoryExist $ concatMap dirs ["", "noopt", "opt"]
+generatedDirs :: DistDir -> ComponentName -> IO [FilePath]
+generatedDirs dist cname = filterM doesDirectoryExist $ case dist of
+    DistV1 dir -> dirs (dir </> "build" </> name) ++ [dir </> "build" </> "autogen"]
+    DistV2 dir ->
+        concat
+            [ dirs (dir </> componentDir cname </> opt </> "build" </> name) | opt <- optDirs
+            ]
   where
-    (cdir, name) = case cname of
-        MainLib -> ("", "")
-        SubLib n -> ("l" </> n, n)
-        Exe n -> ("x" </> n, n)
-        Test n -> ("t" </> n, n)
-        Bench n -> ("b" </> n, n)
-    dirs opt = [build, build </> (name ++ "-tmp"), build </> "autogen"]
-      where
-        build = dist </> cdir </> opt </> "build" </> name
+    name = componentName cname
+    dirs build = [build, build </> (name ++ "-tmp"), build </> "autogen"]
 
 ----------------------------------------------------------------
 
@@ -322,7 +361,9 @@ splitDir = filter (/= ".") . splitDirectories . dropTrailingPathSeparator . norm
 -- | The directory of a file, relative to the project root.
 takeRelativePath :: Cradle -> FilePath -> FilePath
 takeRelativePath cradle fn =
-    takeDirectory $ makeRelative (cradleRootDir cradle) $ cradleCurrentDir cradle </> fn
+    takeDirectory $
+        makeRelative (cradleRootDir cradle) $
+            cradleCurrentDir cradle </> fn
 
 ----------------------------------------------------------------
 
