@@ -21,8 +21,8 @@ rank: 3
 <dd>Checks syntax with GHC. The exit code is 1 if there are errors, and 0 if there are only warnings.</dd>
 <dt>hhpc expand &lt;HaskellFile&gt;</dt>
 <dd>Expands Template Haskell</dd>
-<dt>hhpc debug &lt;HaskellFile&gt;</dt>
-<dd>Displays debug information</dd>
+<dt>hhpc debug</dt>
+<dd>Displays debug information for the current directory</dd>
 <dt>hhpc info &lt;HaskellFile&gt; &lt;expression&gt;</dt>
 <dd>Displays information about the expression</dd>
 <dt>hhpc type &lt;HaskellFile&gt; &lt;line-no&gt; &lt;column-no&gt;</dt>
@@ -31,8 +31,8 @@ rank: 3
 <dd>Finds all module names exporting &lt;symbol&gt;</dd>
 <dt>hhpc lint &lt;HaskellFile&gt;</dt>
 <dd>Checks syntax with HLint</dd>
-<dt>hhpc root &lt;HaskellFile&gt;</dt>
-<dd>Finds the root directory for the Haskell file</dd>
+<dt>hhpc root</dt>
+<dd>Finds the root directory of the project for the current directory</dd>
 <dt>hhpc doc &lt;module&gt;</dt>
 <dd>Finds the HTML documentation for the module</dd>
 <dt>hhpc boot</dt>

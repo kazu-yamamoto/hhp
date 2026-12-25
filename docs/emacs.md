@@ -14,13 +14,13 @@ rank: 5
 <dt>M-/</dt>
 <dd>Completes the name of a local symbol.</dd>
 <dt>M-t</dt>
-<dd>Inserts a template. At the beginning of a buffer, "module Foo where" is inserted. On a function without a signature, the inferred type is inserted. On a symbol `foo` without a definition, "foo = undefined" is inserted or a proper module is imported. C-uM-t inserts a hole in this case. On a variable, the case is split. When checking with HLint, the original code is replaced with HLint's suggestion if possible.</dd>
+<dd>Inserts a template. At the beginning of a buffer, "module Foo where" is inserted. On a function without a signature, the inferred type is inserted. On a symbol `foo` without a definition, "foo = undefined" is inserted or a proper module is imported. On a function with non-exhaustive patterns, a clause for the remaining patterns is added. When checking with HLint, the original code is replaced with HLint's suggestion if possible.</dd>
 <dt>M-C-d</dt>
 <dd>Browses the local documentation with your browser. On a module import line, the documentation of the module is browsed. On a function or type, its documentation is browsed.</dd>
 <dt>C-uM-C-d</dt>
 <dd>Browses the Hackage documentation of the module with your browser.</dd>
 <dt>M-C-m</dt>
-<dd>Loads information about symbols for modules in the current buffer. If you add a new line to import a module, type this. The idle timer executes this command anyway.</dd>
+<dd>Loads information about symbols for modules in the current buffer. If you add a new line to import a module, type this.</dd>
 <dt>C-cC-h</dt>
 <dd>Queries Hoogle for the symbol at the cursor.</dd>
 <dt>C-xC-s</dt>
@@ -140,26 +140,4 @@ Relevant bindings include
   xs :: [a -> a] (bound at /Users/kazu/c.hs:4:5)
   foo :: [a -> a] -> a -> a (bound at /Users/kazu/c.hs:4:1)
 ...
-```
-
-## More typed holes
-
-Suppose you have:
-
-```
-filterNothing :: [Maybe a] -> [a]
-```
-
-Typing `M-t` results in:
-
-```
-filterNothing :: [Maybe a] -> [a]
-filterNothing = undefined
-```
-
-On the other hand, typing `C-uM-t` results in:
-
-```
-filterNothing :: [Maybe a] -> [a]
-filterNothing xs = _body
 ```

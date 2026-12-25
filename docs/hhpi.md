@@ -13,7 +13,7 @@ rank: 4
 check Foo.hs
 Foo.hs:7:15:Not in scope: `B.append'
 OK
-bye
+quit
 NG quit
 %
 ```

@@ -13,7 +13,10 @@ rank: 2
 % cabal install hhp
 ```
 
-This installs `hhpc` and `hhpi` to `~/.cabal/bin` and the Emacs front-end to a directory under `~/.cabal/share/` (e.g. `~/.cabal/share/x86_64-osx-ghc-8.6.4/hhp-0.0.0/`).
+This installs `hhpc` and `hhpi` to `~/.cabal/bin`. The Emacs front-end is installed to:
+
+- `cabal install`: a directory in the store (e.g. `~/.cabal/store/ghc-9.12.5-4f94/hhp-1.1.0-<hash>/share/`)
+- `cabal v1-install`: a directory under `~/.cabal/share/` (e.g. `~/.cabal/share/aarch64-osx-ghc-9.12.5/hhp-1.1.0/`)
 
 ## Installing Haskell mode
 
