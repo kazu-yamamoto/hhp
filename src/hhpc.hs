@@ -144,7 +144,9 @@ main = flip E.catches handlers $ do
         "lang" -> listLanguages opt
         "flag" -> listFlags opt
         "browse" -> concat <$> mapM (browseModule opt cradle) remainingArgs
-        "check" -> checkSyntax opt cradle remainingArgs
+        "check" -> do
+            (ok, ret) <- checkSyntaxStatus opt cradle remainingArgs
+            if ok then return ret else putStr ret >> exitFailure
         "expand" -> expandTemplate opt cradle remainingArgs
         "debug" -> debugInfo opt cradle
         "info" -> nArgs 2 infoExpr opt cradle cmdArg1 cmdArg2

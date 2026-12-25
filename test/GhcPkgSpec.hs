@@ -7,17 +7,12 @@ import Hhp.Types
 
 spec :: Spec
 spec = do
-    describe "getSandboxDb" $ do
-        it "parses a config file and extracts sandbox package db" $ do
-            pkgDb <- getSandboxDb "test/data/"
-            pkgDb `shouldBe` "test/data/.cabal-sandbox/i386-osx-ghc-7.6.3-packages.conf.d"
+    describe "ghcPkgListEx" $ do
+        it "lists packages in the global package db" $ do
+            pkgs <- ghcPkgList [GlobalDb]
+            pkgs `shouldContain` ["base"]
 
-        it "throws an error if a config file is broken" $ do
-            getSandboxDb "test/data/broken-sandbox" `shouldThrow` anyException
-
-    describe "getPackageDbPackages" $ do
-        it "find a config file and extracts packages" $ do
-            sdb <- getSandboxDb "test/data/check-packageid"
-            pkgs <- ghcPkgListEx [PackageDb sdb]
-            pkgs
-                `shouldBe` [("template-haskell", "2.8.0.0", "32d4f24abdbb6bf41272b183b2e23e9c")]
+    describe "ghcDbStackOpts" $ do
+        it "converts a package db stack to options" $ do
+            ghcDbStackOpts [GlobalDb, PackageDb "db"]
+                `shouldBe` ["-global-package-db", "-no-user-package-db", "-package-db", "db"]

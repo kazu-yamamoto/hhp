@@ -1,6 +1,6 @@
 module Hhp.Cradle (
     findCradle,
-    findCradleWithoutSandbox,
+    findCradleWithGlobalDb,
 ) where
 
 import Control.Applicative ((<|>))
@@ -14,42 +14,26 @@ import System.Directory (
  )
 import System.FilePath (takeDirectory, (</>))
 
-import Hhp.GhcPkg
 import Hhp.Types
 
 ----------------------------------------------------------------
 
 -- | Finding 'Cradle'.
 --   Find a cabal file by tracing ancestor directories.
---   Find a sandbox according to a cabal sandbox config
---   in a cabal directory.
 findCradle :: IO Cradle
 findCradle = do
     wdir <- getCurrentDirectory
-    cabalCradle wdir <|> sandboxCradle wdir <|> plainCradle wdir
+    cabalCradle wdir <|> plainCradle wdir
 
 cabalCradle :: FilePath -> IO Cradle
 cabalCradle wdir = do
     (rdir, cfile) <- cabalDir wdir
-    pkgDbStack <- getPackageDbStack rdir
     return
         Cradle
             { cradleCurrentDir = wdir
             , cradleRootDir = rdir
             , cradleCabalFile = Just cfile
-            , cradlePkgDbStack = pkgDbStack
-            }
-
-sandboxCradle :: FilePath -> IO Cradle
-sandboxCradle wdir = do
-    rdir <- getSandboxDir wdir
-    pkgDbStack <- getPackageDbStack rdir
-    return
-        Cradle
-            { cradleCurrentDir = wdir
-            , cradleRootDir = rdir
-            , cradleCabalFile = Nothing
-            , cradlePkgDbStack = pkgDbStack
+            , cradlePkgDbStack = [GlobalDb, UserDb]
             }
 
 plainCradle :: FilePath -> IO Cradle
@@ -63,8 +47,8 @@ plainCradle wdir =
             }
 
 -- Just for testing
-findCradleWithoutSandbox :: IO Cradle
-findCradleWithoutSandbox = do
+findCradleWithGlobalDb :: IO Cradle
+findCradleWithGlobalDb = do
     cradle <- findCradle
     return cradle{cradlePkgDbStack = [GlobalDb]}
 
@@ -99,18 +83,3 @@ getCabalFiles dir = getFiles >>= filterM doesCabalFileExist
             && length name > cabalSuffixLength
     getFiles = filter isCabal <$> getDirectoryContents dir
     doesCabalFileExist file = doesFileExist $ dir </> file
-
-----------------------------------------------------------------
-
-getSandboxDir :: FilePath -> IO FilePath
-getSandboxDir dir = do
-    exist <- doesFileExist sfile
-    if exist
-        then return dir
-        else
-            if dir == dir'
-                then E.throwIO $ userError "sandbox not found"
-                else getSandboxDir dir'
-  where
-    sfile = dir </> "cabal.sandbox.config"
-    dir' = takeDirectory dir

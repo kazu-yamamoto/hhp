@@ -17,23 +17,6 @@ spec = do
                 -- GHC 9.10 or later: VerboseException
                 `shouldThrow` (\(_ :: SomeException) -> True)
 
-    {- For success, "test/data/cabal.sandbox.config" must contain absolute paths.
-        describe "getCompilerOptions" $ do
-            it "gets necessary CompilerOptions" $ do
-                withDirectory "test/data/subdir1/subdir2" $ \dir -> do
-                    cradle <- findCradle
-                    pkgDesc <- parseCabalFile $ fromJust $ cradleCabalFile cradle
-                    print cradle
-                    res <- getCompilerOptions [] cradle pkgDesc
-                    let res' = res {
-                            ghcOptions  = ghcOptions res
-                          , includeDirs = map (toRelativeDir dir) (includeDirs res)
-                          }
-                    ghcOptions res' `shouldBe` ["-global-package-db", "-no-user-package-db","-package-db","test/data/.cabal-sandbox/i386-osx-ghc-7.6.3-packages.conf.d","-XHaskell98"]
-                    includeDirs res' `shouldBe` ["test/data","test/data/dist/build","test/data/dist/build/autogen","test/data/subdir1/subdir2","test/data/test"]
-                    depPackages res' `shouldSatisfy` (("Cabal", "1.18.1.3", "2b161c6bf77657aa17e1681d83cb051b")`elem`)
-    -}
-
     describe "cabalDependPackages" $ do
         it "extracts dependent packages" $ do
             pkgs <-

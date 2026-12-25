@@ -1,5 +1,3 @@
-{-# LANGUAGE BangPatterns #-}
-{-# LANGUAGE ScopedTypeVariables #-}
 {-# LANGUAGE TupleSections #-}
 
 module Hhp.GhcPkg (
@@ -9,19 +7,12 @@ module Hhp.GhcPkg (
     ghcPkgDbStackOpts,
     ghcDbStackOpts,
     ghcDbOpt,
-    getSandboxDb,
-    getPackageDbStack,
 ) where
 
-import GHC.Settings.Config (cProjectVersionInt) -- ghc version
-
-import Control.Exception (SomeException (..))
-import qualified Control.Exception as E
 import Data.Char (isAlphaNum, isSpace)
-import Data.List (dropWhileEnd, intercalate, isPrefixOf)
+import Data.List (intercalate)
 import Data.Maybe (listToMaybe, maybeToList)
 import System.Exit (ExitCode (..))
-import System.FilePath ((</>))
 import System.IO (hPutStrLn, stderr)
 import System.Process (readProcessWithExitCode)
 import Text.ParserCombinators.ReadP (
@@ -37,44 +28,6 @@ import Text.ParserCombinators.ReadP (
 import qualified Text.ParserCombinators.ReadP as P
 
 import Hhp.Types
-
-ghcVersion :: Int
-ghcVersion = read cProjectVersionInt
-
--- | Get path to sandbox package db
-getSandboxDb
-    :: FilePath
-    -- ^ Path to the cabal package root directory
-    -- (containing the @cabal.sandbox.config@ file)
-    -> IO FilePath
-getSandboxDb cdir = getSandboxDbDir (cdir </> "cabal.sandbox.config")
-
--- | Extract the sandbox package db directory from the cabal.sandbox.config file.
---   Exception is thrown if the sandbox config file is broken.
-getSandboxDbDir
-    :: FilePath
-    -- ^ Path to the @cabal.sandbox.config@ file
-    -> IO FilePath
-getSandboxDbDir sconf = do
-    -- Be strict to ensure that an error can be caught.
-    !path <- extractValue . parse <$> readFile sconf
-    return path
-  where
-    key = "package-db:"
-    keyLen = length key
-
-    parse = unsafeHead "getSandboxDbDir" . filter (key `isPrefixOf`) . lines
-    extractValue = dropWhileEnd isSpace . dropWhile isSpace . drop keyLen
-
-getPackageDbStack
-    :: FilePath
-    -- ^ Project Directory (where the
-    -- cabal.sandbox.config file would be if it
-    -- exists)
-    -> IO [GhcPkgDb]
-getPackageDbStack cdir =
-    (getSandboxDb cdir >>= \db -> return [GlobalDb, PackageDb db])
-        `E.catch` \(_ :: SomeException) -> return [GlobalDb, UserDb]
 
 -- | List packages in one or more ghc package store
 ghcPkgList :: [GhcPkgDb] -> IO [PackageBaseName]
@@ -166,17 +119,9 @@ ghcDbStackOpts dbs = ghcDbOpt `concatMap` dbs
 ghcPkgDbOpt :: GhcPkgDb -> [String]
 ghcPkgDbOpt GlobalDb = ["--global"]
 ghcPkgDbOpt UserDb = ["--user"]
-ghcPkgDbOpt (PackageDb pkgDb)
-    | ghcVersion < 706 = ["--no-user-package-conf", "--package-conf=" ++ pkgDb]
-    | otherwise = ["--no-user-package-db", "--package-db=" ++ pkgDb]
+ghcPkgDbOpt (PackageDb pkgDb) = ["--no-user-package-db", "--package-db=" ++ pkgDb]
 
 ghcDbOpt :: GhcPkgDb -> [String]
-ghcDbOpt GlobalDb
-    | ghcVersion < 706 = ["-global-package-conf"]
-    | otherwise = ["-global-package-db"]
-ghcDbOpt UserDb
-    | ghcVersion < 706 = ["-user-package-conf"]
-    | otherwise = ["-user-package-db"]
-ghcDbOpt (PackageDb pkgDb)
-    | ghcVersion < 706 = ["-no-user-package-conf", "-package-conf", pkgDb]
-    | otherwise = ["-no-user-package-db", "-package-db", pkgDb]
+ghcDbOpt GlobalDb = ["-global-package-db"]
+ghcDbOpt UserDb = ["-user-package-db"]
+ghcDbOpt (PackageDb pkgDb) = ["-no-user-package-db", "-package-db", pkgDb]

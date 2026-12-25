@@ -19,6 +19,7 @@ module Hhp (
     bootInfo,
     browseModule,
     checkSyntax,
+    checkSyntaxStatus,
     lintSyntax,
     expandTemplate,
     infoExpr,

@@ -6,6 +6,7 @@ module Hhp.GHCApi (
     withGHC',
     initializeFlagsWithCradle,
     setTargetFiles,
+    loadTargetFiles,
     getDynamicFlags,
     getSystemLibDir,
     withDynFlags,
@@ -41,7 +42,7 @@ import Control.Applicative ((<|>))
 import Control.Monad (forM, void)
 import Control.Monad.Catch (SomeException, bracket, handle)
 import Data.Maybe (fromJust, isJust)
-import System.Exit (exitSuccess)
+import System.Exit (exitFailure)
 import System.IO (hPrint, hPutStr, stderr)
 import System.IO.Unsafe (unsafePerformIO)
 import System.Process (readProcess)
@@ -76,7 +77,7 @@ withGHC file body = handle ignore $ withGHC' body
     ignore e = do
         hPutStr stderr $ file ++ ":0:0:Error:"
         hPrint stderr e
-        exitSuccess
+        exitFailure
 
 withGHC' :: Ghc a -> IO a
 withGHC' body = do
@@ -104,7 +105,7 @@ initializeFlagsWithCradle
 initializeFlagsWithCradle opt cradle mHsFile = do
     -- "reset" must start from here, not from flags of another component.
     df0 <- G.getSessionDynFlags
-    if cabal then withCabal df0 <|> withSandbox df0 else withSandbox df0
+    if cabal then withCabal df0 <|> withoutCabal df0 else withoutCabal df0
   where
     mCradleFile = cradleCabalFile cradle
     cabal = isJust mCradleFile
@@ -119,7 +120,7 @@ initializeFlagsWithCradle opt cradle mHsFile = do
         makeReset pkgDesc mfn = do
             compOpts <- liftIO $ getCompilerOptions ghcopts cradle pkgDesc mfn
             initSession CabalPkg opt compOpts df0
-    withSandbox df0 = do
+    withoutCabal df0 = do
         reset mHsFile
         return (reset, gethsd)
       where
@@ -184,10 +185,15 @@ addCmdOpts cmdOpts df =
 
 -- | Set the files as targets and load them.
 setTargetFiles :: [FilePath] -> Ghc ()
-setTargetFiles files = do
+setTargetFiles = void . loadTargetFiles
+
+-- | Set the files as targets and load them.
+--   'False' is returned if there are errors.
+loadTargetFiles :: [FilePath] -> Ghc Bool
+loadTargetFiles files = do
     targets <- forM files $ \file -> guessTarget file
     G.setTargets targets
-    void $ G.load LoadAllTargets
+    G.succeeded <$> G.load LoadAllTargets
 
 ----------------------------------------------------------------
 
