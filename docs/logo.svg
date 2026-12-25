@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 512 512" width="512" height="512">
+  <title>HHP</title>
+  <defs>
+    <path id="body" d="M380 194C380 150 342 126 304 136C250 150 190 222 28 226C60 244 82 256 104 266C84 282 66 298 48 322C100 322 134 316 166 306C220 334 292 322 334 284C362 260 380 230 380 194Z"/>
+    <path id="wing" transform="translate(-16 0)" d="M296 204C280 118 204 60 84 48C100 76 122 98 146 114C140 117 135 118 129 118C145 144 166 162 190 174C185 177 180 178 174 178C200 212 238 236 266 230C288 225 299 218 296 204Z"/>
+    <path id="beak" d="M370 173C396 180 418 194 434 214C414 206 394 204 366 208Z"/>
+    <rect id="letter" x="352" y="204" width="148" height="148" rx="12" transform="translate(31 5) rotate(8 424 204)"/>
+    <!-- Black areas are cut out as gaps between overlapping parts. -->
+    <mask id="m-far" maskUnits="userSpaceOnUse" x="0" y="0" width="560" height="460">
+      <rect width="560" height="460" fill="#fff"/>
+      <g stroke="#000" stroke-width="12"><use xlink:href="#body"/><use xlink:href="#wing"/></g>
+    </mask>
+    <mask id="m-body" maskUnits="userSpaceOnUse" x="0" y="0" width="560" height="460">
+      <rect width="560" height="460" fill="#fff"/>
+      <g stroke="#000" stroke-width="12"><use xlink:href="#wing"/><use xlink:href="#letter"/></g>
+      <circle cx="336" cy="176" r="10"/>
+    </mask>
+    <mask id="m-letter" maskUnits="userSpaceOnUse" x="0" y="0" width="560" height="460">
+      <rect width="560" height="460" fill="#fff"/>
+      <path transform="translate(31 5) rotate(8 424 204)" fill="none" stroke="#000" stroke-width="7" stroke-linejoin="round" d="M348 206L426 258L504 206"/>
+      <use xlink:href="#beak" stroke="#000" stroke-width="12"/>
+    </mask>
+  </defs>
+  <g transform="translate(522 73) scale(-.94 .94)">
+    <path mask="url(#m-far)" fill="#9DD0EE" d="M306 172C330 112 318 56 272 18C236 58 218 116 226 186Z"/>
+    <use xlink:href="#body" fill="#2792C3" mask="url(#m-body)"/>
+    <use xlink:href="#wing" fill="#2792C3"/>
+    <g mask="url(#m-letter)"><use xlink:href="#letter" fill="#9DD0EE"/></g>
+    <path transform="translate(31 5) rotate(8 424 204)" fill="none" stroke="#2792C3" stroke-width="21" stroke-linecap="round" stroke-linejoin="round" d="M396 278Q404 302 399 328M454 274Q447 302 453 326M401 305Q425 294 450 301"/>
+    <use xlink:href="#beak" fill="#2792C3"/>
+  </g>
+</svg>
