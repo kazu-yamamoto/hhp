@@ -42,6 +42,8 @@ extra-source-files:
     test/data/*.hs
     test/data/broken-cabal/*.cabal
     test/data/check-component/*.cabal
+    test/data/check-flags/*.cabal
+    test/data/check-sublib/*.cabal
     test/data/check-component/src/*.hs
     test/data/check-component/src-exe/*.hs
     test/data/check-test-subdir/*.cabal
