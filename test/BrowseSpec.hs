@@ -31,12 +31,12 @@ spec = do
     describe "browseModule local" $ do
         it "lists symbols in a local module" $ do
             withDirectory_ "test/data" $ do
-                cradle <- findCradleWithoutSandbox
+                cradle <- findCradleWithGlobalDb
                 syms <- lines <$> browseModule defaultOptions cradle "Baz"
                 syms `shouldContain` ["baz"]
 
         it "lists names starting with an underscore" $ do
             withDirectory_ "test/data/check-component" $ do
-                cradle <- findCradleWithoutSandbox
+                cradle <- findCradleWithGlobalDb
                 syms <- lines <$> browseModule defaultOptions cradle "Under"
                 syms `shouldBe` ["_foo", "bar"]

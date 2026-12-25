@@ -1,5 +1,6 @@
 module Hhp.Check (
     checkSyntax,
+    checkSyntaxStatus,
     check,
     expandTemplate,
     expand,
@@ -7,11 +8,13 @@ module Hhp.Check (
 
 import GHC (DynFlags (..), Ghc)
 import GHC.Driver.Session (DumpFlag (Opt_D_dump_splices), dopt_set)
+import GHC.Utils.Monad (liftIO)
 
 import Hhp.GHCApi
 import Hhp.Logger
 import Hhp.Types
 
+import Data.IORef (newIORef, readIORef, writeIORef)
 import Data.Maybe
 
 ----------------------------------------------------------------
@@ -24,10 +27,21 @@ checkSyntax
     -> [FilePath]
     -- ^ The target files.
     -> IO String
-checkSyntax _ _ [] = return ""
-checkSyntax opt cradle files = withGHC sessionName $ do
+checkSyntax opt cradle files = snd <$> checkSyntaxStatus opt cradle files
+
+-- | Checking syntax of a target file using GHC.
+--   'False' is returned with messages if there are errors.
+checkSyntaxStatus
+    :: Options
+    -> Cradle
+    -> [FilePath]
+    -- ^ The target files.
+    -> IO (Bool, String)
+checkSyntaxStatus _ _ [] = return (True, "")
+checkSyntaxStatus opt cradle files = withGHC sessionName $ do
     _ <- initializeFlagsWithCradle opt cradle $ listToMaybe files
-    either id id <$> check opt files
+    (ok, ret) <- checkStatus opt files
+    return (ok, either id id ret)
   where
     sessionName = case files of
         [file] -> file
@@ -42,9 +56,16 @@ check
     -> [FilePath]
     -- ^ The target files.
     -> Ghc (Either String String)
-check opt fileNames =
-    withLogger opt (setAllWarningFlags . setPartialSignatures . setDeferTypedHoles) $
-        setTargetFiles fileNames
+check opt fileNames = snd <$> checkStatus opt fileNames
+
+checkStatus :: Options -> [FilePath] -> Ghc (Bool, Either String String)
+checkStatus opt fileNames = do
+    ref <- liftIO $ newIORef False
+    ret <-
+        withLogger opt (setAllWarningFlags . setPartialSignatures . setDeferTypedHoles) $
+            loadTargetFiles fileNames >>= liftIO . writeIORef ref
+    ok <- liftIO $ readIORef ref
+    return (ok, ret)
 
 ----------------------------------------------------------------
 

@@ -17,20 +17,20 @@ spec = do
     describe "typeExpr" $ do
         it "shows types of the expression and its outers" $ do
             withDirectory_ "test/data/hhp-check" $ do
-                cradle <- findCradleWithoutSandbox
+                cradle <- findCradleWithGlobalDb
                 res <- typeExpr defaultOptions cradle "Data/Foo.hs" 9 5
                 res
                     `shouldBe` "9 5 11 44 \"Int -> t -> t -> t\"\n7 1 11 44 \"Int -> Integer\"\n"
 
         it "works with a module using TemplateHaskell" $ do
             withDirectory_ "test/data" $ do
-                cradle <- findCradleWithoutSandbox
+                cradle <- findCradleWithGlobalDb
                 res <- typeExpr defaultOptions cradle "Bar.hs" 7 1
                 res `shouldBe` unlines ["7 1 7 20 \"[Char]\""]
 
         it "works with a module that imports another module using TemplateHaskell" $ do
             withDirectory_ "test/data" $ do
-                cradle <- findCradleWithoutSandbox
+                cradle <- findCradleWithGlobalDb
                 res <- typeExpr defaultOptions cradle "Main.hs" 3 8
                 res
                     `shouldBe` unlines
@@ -39,19 +39,19 @@ spec = do
     describe "infoExpr" $ do
         it "works for non-export functions" $ do
             withDirectory_ "test/data" $ do
-                cradle <- findCradleWithoutSandbox
+                cradle <- findCradleWithGlobalDb
                 res <- infoExpr defaultOptions cradle "Info.hs" "fib"
                 res `shouldSatisfy` ("fib :: Int -> Int" `isPrefixOf`)
 
         it "works with a module using TemplateHaskell" $ do
             withDirectory_ "test/data" $ do
-                cradle <- findCradleWithoutSandbox
+                cradle <- findCradleWithGlobalDb
                 res <- infoExpr defaultOptions cradle "Bar.hs" "foo"
                 res `shouldSatisfy` ("foo :: ExpQ" `isPrefixOf`)
 
         it "works with a module that imports another module using TemplateHaskell" $ do
             withDirectory_ "test/data" $ do
-                cradle <- findCradleWithoutSandbox
+                cradle <- findCradleWithGlobalDb
                 res <- infoExpr defaultOptions cradle "Main.hs" "bar"
                 res `shouldSatisfy` ("bar :: [Char]" `isPrefixOf`)
 
