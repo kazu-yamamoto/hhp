@@ -210,8 +210,8 @@ withCmdFlags :: [GHCOption] -> Ghc a -> Ghc a
 withCmdFlags flags body = bracket setup teardown (const body)
   where
     setup = do
-        dflag <- G.getSessionDynFlags >>= addCmdOpts flags
-        void $ G.setSessionDynFlags dflag
+        dflag <- G.getSessionDynFlags
+        void $ addCmdOpts flags dflag >>= G.setSessionDynFlags
         return dflag
     teardown = void . G.setSessionDynFlags
 

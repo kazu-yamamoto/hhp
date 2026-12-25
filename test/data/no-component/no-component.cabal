@@ -1,0 +1,4 @@
+cabal-version: 2.0
+name:          no-component
+version:       0.1
+build-type:    Simple

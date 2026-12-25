@@ -57,6 +57,8 @@ extra-source-files:
     test/data/hhp-check/*.cabal
     test/data/hhp-check/*.hs
     test/data/hhp-check/Data/*.hs
+    test/data/no-component/*.cabal
+    test/data/no-component/*.hs
     test/data/subdir1/subdir2/dummy
 
 source-repository head

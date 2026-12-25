@@ -1,6 +1,6 @@
 ;;; -*- lexical-binding: nil; -*-
 (define-package
   "hhp"
-  0.0.0
+  "1.0.5"
   "Sub mode for Haskell mode"
   nil)
