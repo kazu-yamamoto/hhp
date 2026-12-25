@@ -29,19 +29,19 @@ NG quit
 <dd>Displays information about the expression</dd>
 <dt>type &lt;HaskellFile&gt; &lt;line&gt; &lt;column&gt;</dt>
 <dd>Displays the types of all expressions including the expression</dd>
-<dt>lint [hlint options] &lt;HaskellFile&gt;</dt>
-<dd>Checks synstax with Hlint</dd>
+<dt>lint [HLint options] &lt;HaskellFile&gt;</dt>
+<dd>Checks syntax with HLint</dd>
 <dt>boot</dt>
-<dd>Displays boot information for Emacs front-end</dd>
+<dd>Displays boot information for the Emacs front-end</dd>
 <dt>browse [&lt;package&gt;:]&lt;module&gt;</dt>
 <dd>Displays symbols of &lt;module&gt;</dd>
 <dt>quit (or empty string)</dt>
-<dd>Terminate hhpi
+<dd>Terminates hhpi</dd>
 </dl>
 
 ## Options
 
-Option should be the form of Haskell's list of `String` (i.e. `[String]`).
+Options should be in the form of a Haskell list of `String` (i.e. `[String]`).
 Here is an example:
 
 ```
@@ -52,7 +52,7 @@ lint ["--ignore=Use camelCase", "--ignore=Eta reduce"] Foo.hs
 
 <dl>
 <dt>OK</dt>
-<dd>The session succeeded.</dd>
+<dd>The session succeeds.</dd>
 <dt>NG &lt;error message&gt;</dt>
-<dd>The session fails. hhpi gets finished.</dd>
+<dd>The session fails. hhpi terminates.</dd>
 </dl>

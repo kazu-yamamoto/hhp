@@ -6,7 +6,7 @@ rank: 3
 
 # The `hhpc` command
 
-`hhpc` stands for HHP Command line interface. It supports the following subcommands:
+`hhpc` stands for HHP command line interface. It supports the following subcommands:
 
 <dl>
 <dt>hhpc list</dt>
@@ -30,15 +30,15 @@ rank: 3
 <dt>hhpc find &lt;symbol&gt;</dt>
 <dd>Finds all module names exporting &lt;symbol&gt;</dd>
 <dt>hhpc lint &lt;HaskellFile&gt;</dt>
-<dd>Checks synstax with Hlint</dd>
+<dd>Checks syntax with HLint</dd>
 <dt>hhpc root &lt;HaskellFile&gt;</dt>
 <dd>Finds the root directory for the Haskell file</dd>
 <dt>hhpc doc &lt;module&gt;</dt>
-<dd>Finds the html document for the module</dd>
+<dd>Finds the HTML documentation for the module</dd>
 <dt>hhpc boot</dt>
-<dd>Displays boot information for Emacs front-end</dd>
+<dd>Displays boot information for the Emacs front-end</dd>
 <dt>hhpc version</dt>
 <dd>Displays the version of hhpc</dd>
 <dt>hhpc help</dt>
-<dd>Displays help messages
+<dd>Displays help messages</dd>
 </dl>

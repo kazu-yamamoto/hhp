@@ -6,13 +6,13 @@ rank: 1
 
 # About
 
-The [Happy Haskell Programming (HHP) package](http://hackage.haskell.org/package/happy-haskell-programming) includes the `hhpc` command, the `hhpi` command, the HHP library, and Emacs front-end.
+The [Happy Haskell Programming (HHP) package](http://hackage.haskell.org/package/happy-haskell-programming) includes the `hhpc` command, the `hhpi` command, the HHP library, and an Emacs front-end.
 
-The `hhpc` command and `hhpi` command are backend commands to enrich Haskell programming on editors.
+The `hhpc` command and `hhpi` command are backend commands to enrich Haskell programming in editors.
 `hhpc` and `hhpi` are based on the [HHP library](http://hackage.haskell.org/packages/archive/hhp/latest/doc/html/Hhp.html)
-which is a wrapper of [GHC API](https://downloads.haskell.org/~ghc/latest/docs/html/) and [Cabal](http://hackage.haskell.org/package/Cabal).
+which is a wrapper around the [GHC API](https://downloads.haskell.org/~ghc/latest/docs/html/) and [Cabal](http://hackage.haskell.org/package/Cabal).
 
-Emacs front-end is an extension of [Haskell mode](https://github.com/haskell/haskell-mode). It enables to complete Haskell symbols and to browse documents of modules. Syntax error highlighting with GHC/Hlint is also integrated. Moreover, you are free from _import hell_.
+The Emacs front-end is an extension of [Haskell mode](https://github.com/haskell/haskell-mode). It enables you to complete Haskell symbols and to browse the documentation of modules. Syntax error highlighting with GHC/HLint is also integrated. Moreover, you are free from _import hell_.
 
 ## Supported GHC and Cabal
 
@@ -35,5 +35,5 @@ Version 0.x.x supports:
 
 ## Copyright and license
 
-Copyright of this package belongs to [Internet Initiative Japan Inc](http://www.iij.ad.jp/en/).
-This package is available under [BSD3 license](LICENSE).
+The copyright of this package belongs to [Internet Initiative Japan Inc](http://www.iij.ad.jp/en/).
+This package is available under the [BSD3 license](LICENSE).
