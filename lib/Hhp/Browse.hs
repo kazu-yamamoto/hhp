@@ -78,7 +78,7 @@ browse opt pkgmdl = do
             Just _ -> return mx
             _ -> liftIO $ E.throwIO $ CmdLineError "for GHC 9.4"
     browseLocalModule = handle handler $ do
-        setTargetFiles [mdl]
+        withoutLogging $ setTargetFiles [mdl]
         G.findModule mdlname Nothing >>= G.getModuleInfo
     fallback (CmdLineError _) = browseLocalModule
     fallback _ = return Nothing

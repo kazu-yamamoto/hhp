@@ -149,7 +149,7 @@ pretty ctx = showOneLine ctx . pprSigmaType
 inModuleContext :: FilePath -> (SDocContext -> Ghc a) -> Ghc a
 inModuleContext file action =
     withDynFlags (setWarnTypedHoles . setDeferTypeErrors . setNoWarningFlags) $ do
-        setTargetFiles [file]
+        withoutLogging $ setTargetFiles [file]
         withContext $ do
             dflag <- G.getSessionDynFlags
             style <- getStyle
