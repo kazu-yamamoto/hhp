@@ -91,8 +91,8 @@
 	     (end-column (hhp-tinfo-get-end-column tinfo))
 	     (left (hhp-get-pos buf beg-line beg-column))
 	     (right (hhp-get-pos buf end-line end-column)))
-	(move-overlay hhp-type-overlay (- left 1) (- right 1) buf)
-	(message type)))))
+	(move-overlay hhp-type-overlay left right buf)
+	(message "%s" type)))))
 
 (defun hhp-type-get-tinfos ()
   (if (= (hhp-type-get-point) (point))
@@ -108,7 +108,7 @@
 
 (defun hhp-type-obtain-tinfos ()
   (let* ((ln (int-to-string (line-number-at-pos)))
-	 (cn (int-to-string (1+ (current-column))))
+	 (cn (int-to-string (hhp-ghc-column)))
 	 (file (buffer-file-name))
 	 (cmd (format "type %s %s %s\n" file ln cn)))
     (hhp-sync-process cmd nil 'hhp-type-fix-string)))
@@ -144,8 +144,20 @@
     (with-current-buffer buf
       (goto-char (point-min))
       (forward-line (1- line))
-      (forward-char col)
+      (while (and (not (eolp)) (< (hhp-ghc-column) col))
+	(forward-char))
       (point))))
+
+;; GHC counts any character as one column except tabs.
+(defun hhp-ghc-column ()
+  (let ((end (point))
+	(col 0))
+    (save-excursion
+      (beginning-of-line)
+      (while (< (point) end)
+	(setq col (if (eq (char-after) ?\t) (* 8 (1+ (/ col 8))) (1+ col)))
+	(forward-char)))
+    (1+ col)))
 
 (defun hhp-read-expression (default)
   (if default

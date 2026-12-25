@@ -21,9 +21,9 @@
     (if (or mod0 (not expr0))
 	(setq mod (hhp-read-module-name mod0))
       (setq expr (hhp-read-expression expr0))
-      (setq info (hhp-get-info expr0))
+      (setq info (hhp-get-info expr))
       (setq mod (hhp-extact-module-from-info info)))
-    (setq pkg-ver-path (hhp-resolve-document-path mod))
+    (setq pkg-ver-path (and mod (hhp-resolve-document-path mod)))
     (if (and pkg-ver-path mod)
 	(hhp-display-document pkg-ver-path mod haskell-org expr)
       (message "No document found"))))
@@ -75,7 +75,9 @@
     (apply 'concat (nreverse acc))))
 
 (defun hhp-extact-module-from-info (info)
-  (when (string-match "\`\\([^']+\\)'" info)
+  ;; `Mod', or Unicode quotes with an optional package name.
+  (when (and info
+	     (string-match "Defined in [`\u2018]\\(?:[^:'\u2019]+:\\)?\\([^:'\u2019]+\\)['\u2019]" info))
     (match-string 1 info)))
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;

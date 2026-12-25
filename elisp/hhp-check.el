@@ -254,9 +254,13 @@ nil            does not display errors/warnings.
 	       (type-const (match-string 2 data))
 	       (new (format "%s(%s)" type-const old)))
 	  (hhp-check-replace old new)))
-       ((string-match "Not in scope: .\\([^\n]+\\)." data)
+       ;; GHC 8.0 or later: not quoted. An operator is in parentheses.
+       ((string-match "Data constructor not in scope:[ \n]+(?\\([^ \n)]+\\)" data)
+	(hhp-ins-mod (match-string 1 data)))
+       ((or (string-match "Variable not in scope:[ \n]+(?\\([^ \n)]+\\)" data)
+	    (string-match "Not in scope: .\\([^\n]+\\)." data))
 	(let ((sym (match-string 1 data)))
-	  (if (or (string-match "\\." sym) ;; qualified
+	  (if (or (string-match "[^.]\\.[^.]" sym) ;; qualified
 		  (y-or-n-p (format "Import module for %s?" sym)))
 	      (hhp-ins-mod sym)
 	    (unless (re-search-forward "^$" nil t)

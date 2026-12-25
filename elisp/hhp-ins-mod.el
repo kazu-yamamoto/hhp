@@ -41,17 +41,16 @@
     (if (null mods)
 	(message "No module guessed")
       (let* ((key (or prefix fun))
-	     (fmt (concat "Module name for \"" key "\" (%s): "))
-	     (mod (hhp-completing-read fmt mods)))
+	     (mod (hhp-completing-read key mods)))
 	(save-excursion
 	  (hhp-goto-module-position)
 	  (if prefix
 	      (insert-before-markers "import qualified " mod " as " prefix "\n")
 	    (insert-before-markers "import " mod " (" (hhp-enclose expr) ")\n")))))))
 
-(defun hhp-completing-read (fmt lst)
+(defun hhp-completing-read (key lst)
   (let* ((def (car lst))
-	 (prompt (format fmt def))
+	 (prompt (format "Module name for \"%s\" (%s): " key def))
 	 (inp (completing-read prompt lst)))
     (if (string= inp "") def inp)))
 
