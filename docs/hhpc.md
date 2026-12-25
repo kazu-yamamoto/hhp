@@ -23,9 +23,9 @@ rank: 3
 <dd>Expands Template Haskell</dd>
 <dt>hhpc debug &lt;HaskellFile&gt;</dt>
 <dd>Displays debug information</dd>
-<dt>hhpc info &lt;HaskellFile&gt; &lt;module&gt; &lt;expression&gt;</dt>
+<dt>hhpc info &lt;HaskellFile&gt; &lt;expression&gt;</dt>
 <dd>Displays information about the expression</dd>
-<dt>hhpc type &lt;HaskellFile&gt; &lt;module&gt; &lt;line-no&gt; &lt;column-no&gt;</dt>
+<dt>hhpc type &lt;HaskellFile&gt; &lt;line-no&gt; &lt;column-no&gt;</dt>
 <dd>Displays the types of all expressions including the expression</dd>
 <dt>hhpc find &lt;symbol&gt;</dt>
 <dd>Finds all module names exporting &lt;symbol&gt;</dd>

@@ -6,7 +6,7 @@ rank: 1
 
 # About
 
-The [Happy Haskell Programming (HHP) package](http://hackage.haskell.org/package/happy-haskell-programming) includes the `hhpc` command, the `hhpi` command, the HHP library, and an Emacs front-end.
+The [Happy Haskell Programming (HHP) package](https://hackage.haskell.org/package/hhp) includes the `hhpc` command, the `hhpi` command, the HHP library, and an Emacs front-end.
 
 The `hhpc` command and `hhpi` command are backend commands to enrich Haskell programming in editors.
 `hhpc` and `hhpi` are based on the [HHP library](http://hackage.haskell.org/packages/archive/hhp/latest/doc/html/Hhp.html)
@@ -36,4 +36,4 @@ Version 0.x.x supports:
 ## Copyright and license
 
 The copyright of this package belongs to [Internet Initiative Japan Inc](http://www.iij.ad.jp/en/).
-This package is available under the [BSD3 license](LICENSE).
+This package is available under the [BSD3 license](https://github.com/kazu-yamamoto/hhp/blob/main/LICENSE).
