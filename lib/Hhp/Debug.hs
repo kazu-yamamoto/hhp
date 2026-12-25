@@ -19,7 +19,7 @@ debugInfo
     -> IO String
 debugInfo opt cradle =
     convert opt <$> do
-        CompilerOptions gopts incDir pkgs <-
+        CompilerOptions gopts incDir pkgs uids <-
             if cabal
                 then liftIO (fromCabalFile <|> return simpleCompilerOption)
                 else return simpleCompilerOption
@@ -30,7 +30,7 @@ debugInfo opt cradle =
             , "Cabal file:          " ++ cabalFile
             , "GHC options:         " ++ unwords gopts
             , "Include directories: " ++ unwords incDir
-            , "Dependent packages:  " ++ intercalate ", " (map showPkg pkgs)
+            , "Dependent packages:  " ++ intercalate ", " (map showPkg pkgs ++ uids)
             , "System libraries:    " ++ fromMaybe "" mglibdir
             ]
   where
@@ -40,7 +40,7 @@ debugInfo opt cradle =
     cabal = isJust mCabalFile
     cabalFile = fromMaybe "" mCabalFile
     origGopts = ghcOpts opt
-    simpleCompilerOption = CompilerOptions origGopts [] []
+    simpleCompilerOption = CompilerOptions origGopts [] [] []
     fromCabalFile = do
         pkgDesc <- parseCabalFile file
         getCompilerOptions origGopts cradle pkgDesc Nothing

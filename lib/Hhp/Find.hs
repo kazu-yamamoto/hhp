@@ -9,9 +9,9 @@ module Hhp.Find (
     lookupSym,
 ) where
 
-import GHC (DynFlags, Ghc, Module, ModuleInfo)
+import GHC (DynFlags (..), Ghc, Module, ModuleInfo)
 import qualified GHC as G
-import GHC.Driver.Session (initSDocContext)
+import GHC.Driver.Session (PackageArg (..), PackageFlag (..), initSDocContext)
 import GHC.Unit.Info (UnitInfo, mkUnit, unitExposedModules)
 import GHC.Unit.State (UnitState, listUnitInfo)
 import GHC.Utils.Outputable (ppr)
@@ -64,7 +64,7 @@ lookupSym opt sym (SymMdlDb db) = convert opt $ fromMaybe [] (M.lookup sym db)
 -- | Browsing all functions in all system/user modules.
 browseAll :: DynFlags -> Ghc [(String, String)]
 browseAll dflag = do
-    ms <- packageModules <$> getUnitState
+    ms <- packageModules dflag <$> getUnitState
     is <- catMaybes <$> mapM getMaybeModuleInfo ms
     return $ concatMap (toNameModule dflag) (zip ms is)
 
@@ -80,8 +80,13 @@ toNameModule dflag (m, Just inf) = map (\name -> (toStr name, mdl)) names
     names = G.modInfoExports inf
     toStr = showOneLine (initSDocContext dflag styleUnqualified) . ppr
 
-packageModules :: UnitState -> [Module]
-packageModules us = concatMap fromUnitInfo $ listUnitInfo us
+packageModules :: DynFlags -> UnitState -> [Module]
+packageModules dflag us = concatMap fromUnitInfo $ filter target $ listUnitInfo us
+  where
+    -- The cabal store has packages of other projects.
+    byUnitId = not $ null [() | ExposePackage _ (UnitIdArg _) _ <- packageFlags dflag]
+    explicits = explicitUnitList us
+    target uinfo = not byUnitId || null explicits || mkUnit uinfo `elem` explicits
 
 fromUnitInfo :: UnitInfo -> [Module]
 fromUnitInfo uinfo = modules

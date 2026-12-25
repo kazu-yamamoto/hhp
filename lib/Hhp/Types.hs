@@ -213,6 +213,8 @@ data CompilerOptions = CompilerOptions
     -- ^ Include directories for modules
     , depPackages :: [Package]
     -- ^ Dependent package names
+    , depUnitIds :: [PackageId]
+    -- ^ Unit IDs of dependent packages, resolved by "cabal build"
     }
     deriving (Eq, Show)
 

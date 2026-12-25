@@ -14,6 +14,7 @@ module Hhp.Gap (
   , setLinkerOptions
   , withLogAction
   , withoutLogging
+  , explicitUnitList
   , LogAction
   , SourceError
   , srcErrorMessages
@@ -34,7 +35,8 @@ module Hhp.Gap (
 import GHC (Ghc, DynFlags(..), GhcLink(..))
 import qualified GHC as G
 import GHC.Utils.Ppr(Mode(..))
-import GHC.Unit.State (UnitState)
+import GHC.Unit.State (UnitState(..))
+import GHC.Unit.Types (Unit)
 import GHC.Driver.Session (supportedLanguagesAndExtensions)
 import GHC.Utils.Outputable (SDoc)
 
@@ -299,6 +301,14 @@ getNamePprCtx = G.getPrintUnqual
 mkScaledFunctionTys :: [Scaled Type] -> Type -> Type
 mkScaledFunctionTys = mkVisFunTys
 ----------------------------------------------------------------
+#endif
+
+-- | Units specified explicitly. An empty list is returned if not supported.
+explicitUnitList :: UnitState -> [Unit]
+#if __GLASGOW_HASKELL__ >= 904
+explicitUnitList = map fst . explicitUnits
+#else
+explicitUnitList _ = []
 #endif
 
 -- | Messages must not be mixed with results in stdout.

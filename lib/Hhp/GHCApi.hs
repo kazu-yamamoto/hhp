@@ -129,8 +129,8 @@ initializeFlagsWithCradle opt cradle mHsFile = do
           where
             pkgOpts = ghcDbStackOpts $ cradlePkgDbStack cradle
             compOpts
-                | null pkgOpts = CompilerOptions ghcopts importDirs []
-                | otherwise = CompilerOptions (ghcopts ++ pkgOpts) [wdir, rdir] []
+                | null pkgOpts = CompilerOptions ghcopts importDirs [] []
+                | otherwise = CompilerOptions (ghcopts ++ pkgOpts) [wdir, rdir] [] []
             wdir = cradleCurrentDir cradle
             rdir = cradleRootDir cradle
 
@@ -146,7 +146,7 @@ initSession build Options{} CompilerOptions{..} df =
     void $
         G.setSessionDynFlags
             =<< addCmdOpts
-                ghcOptions
+                (ghcOptions ++ map ("-package-id=" ++) depUnitIds)
                 ( setLinkerOptions $
                     setIncludeDirs includeDirs $
                         setBuildEnv build $

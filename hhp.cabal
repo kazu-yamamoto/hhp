@@ -87,10 +87,12 @@ library
         Hhp.GhcPkg
         Hhp.Logger
         Hhp.Info
+        Hhp.Json
         Hhp.Lang
         Hhp.Lint
         Hhp.List
         Hhp.PkgDoc
+        Hhp.Plan
         Hhp.Syb
         Hhp.Types
         Hhp.Things
@@ -154,6 +156,7 @@ test-suite spec
         LangSpec
         LintSpec
         ListSpec
+        PlanSpec
         GhcPkgSpec
         Hhp
         Hhp.Boot
@@ -169,11 +172,13 @@ test-suite spec
         Hhp.GHCApi
         Hhp.GhcPkg
         Hhp.Info
+        Hhp.Json
         Hhp.Lang
         Hhp.Lint
         Hhp.List
         Hhp.Logger
         Hhp.PkgDoc
+        Hhp.Plan
         Hhp.Syb
         Hhp.Types
         Hhp.Things
