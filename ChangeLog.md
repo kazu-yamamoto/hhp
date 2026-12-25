@@ -12,6 +12,7 @@
 - Exit code of hhpc check, small fixes and removing obsolete code. [#25](https://github.com/kazu-yamamoto/hhp/pull/25)
 - Use the newer one of dist and dist-newstyle. [#26](https://github.com/kazu-yamamoto/hhp/pull/26)
 - Add README.md to the package. [#27](https://github.com/kazu-yamamoto/hhp/pull/27)
+- Find dependencies in the cabal store. [#28](https://github.com/kazu-yamamoto/hhp/pull/28)
 
 ## 2026-09-07 v1.0.5
 
