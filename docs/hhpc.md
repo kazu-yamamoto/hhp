@@ -1,10 +1,10 @@
 ---
 layout: default
-title: hppc
+title: hhpc
 rank: 3
 ---
 
-# The `hppc` command
+# The `hhpc` command
 
 `hppc` stands for HHP Command line interface. It supports the following subcommands:
 
