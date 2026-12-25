@@ -21,12 +21,12 @@
       <use xlink:href="#beak" stroke="#000" stroke-width="12"/>
     </mask>
   </defs>
-  <g transform="translate(522 73) scale(-.94 .94)">
+  <g transform="translate(-10 73) scale(.94)">
     <path mask="url(#m-far)" fill="#9DD0EE" d="M306 172C330 112 318 56 272 18C236 58 218 116 226 186Z"/>
     <use xlink:href="#body" fill="#2792C3" mask="url(#m-body)"/>
     <use xlink:href="#wing" fill="#2792C3"/>
     <g mask="url(#m-letter)"><use xlink:href="#letter" fill="#9DD0EE"/></g>
-    <path transform="translate(31 5) rotate(8 424 204)" fill="none" stroke="#2792C3" stroke-width="21" stroke-linecap="round" stroke-linejoin="round" d="M396 278Q404 302 399 328M454 274Q447 302 453 326M401 305Q425 294 450 301"/>
+    <path transform="translate(31 5) rotate(8 424 204) translate(851 0) scale(-1 1)" fill="none" stroke="#2792C3" stroke-width="21" stroke-linecap="round" stroke-linejoin="round" d="M396 278Q404 302 399 328M454 274Q447 302 453 326M401 305Q425 294 450 301"/>
     <use xlink:href="#beak" fill="#2792C3"/>
   </g>
 </svg>
