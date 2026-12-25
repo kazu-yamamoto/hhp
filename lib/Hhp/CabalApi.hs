@@ -52,7 +52,7 @@ import qualified Distribution.Utils.Path as Path
 import GHC.Utils.Monad (liftIO)
 
 import Control.Exception (throwIO)
-import Control.Monad (filterM)
+import Control.Monad (filterM, when)
 import Data.List (isPrefixOf)
 import Data.Maybe (fromMaybe, listToMaybe, mapMaybe, maybeToList)
 import Data.Set (fromList, toList)
@@ -82,6 +82,8 @@ getCompilerOptions
     -> Maybe FilePath
     -> IO CompilerOptions
 getCompilerOptions ghcopts cradle pkgDesc hsFile = do
+    -- IOException lets callers go without the cabal file.
+    when (null components) $ throwIO $ userError $ cfile ++ " has no components"
     mdist <- findDistDir rdir pkgDesc
     -- Libraries are also loaded from their sources.
     genDirs <- case mdist of

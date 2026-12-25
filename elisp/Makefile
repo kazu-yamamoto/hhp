@@ -22,10 +22,10 @@ $(TEMPFILE):
 clean:
 	rm -f *.elc $(TEMPFILE)
 
-VERSION = `grep version hhp.el | sed -e 's/[^0-9\.]//g'`
+VERSION = `sed -n -e 's/^(defconst hhp-version "\(.*\)")$$/\1/p' hhp.el`
 
 bump:
-	echo "(define-package\n  \"hhp\"\n  $(VERSION)\n  \"Sub mode for Haskell mode\"\n  nil)" > hhp-pkg.el
+	printf ';;; -*- lexical-binding: nil; -*-\n(define-package\n  "hhp"\n  "%s"\n  "Sub mode for Haskell mode"\n  nil)\n' "$(VERSION)" > hhp-pkg.el
 
 archive:
-	git archive master -o ~/hhp-$(VERSION).tar --prefix=hhp-$(VERSION)/
+	git archive main -o ~/hhp-$(VERSION).tar --prefix=hhp-$(VERSION)/

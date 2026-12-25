@@ -114,7 +114,7 @@ parseArgs spec argv =
 
 data HhpcError
     = SafeList
-    | TooManyArguments String
+    | WrongNumberOfArguments String
     | NoSuchCommand String
     | CmdArg [String]
     | FileNotExist String
@@ -138,7 +138,7 @@ main = flip E.catches handlers $ do
         nArgs n f =
             if length remainingArgs == n
                 then f
-                else E.throw (TooManyArguments cmdArg0)
+                else E.throw (WrongNumberOfArguments cmdArg0)
     res <- case cmdArg0 of
         "list" -> listModules opt cradle
         "lang" -> listLanguages opt
@@ -165,8 +165,8 @@ main = flip E.catches handlers $ do
     handler1 = print -- for debug
     handler2 :: HhpcError -> IO ()
     handler2 SafeList = printUsage
-    handler2 (TooManyArguments cmd) = do
-        hPutStrLn stderr $ "\"" ++ cmd ++ "\": Too many arguments"
+    handler2 (WrongNumberOfArguments cmd) = do
+        hPutStrLn stderr $ "\"" ++ cmd ++ "\": Wrong number of arguments"
         printUsage
     handler2 (NoSuchCommand cmd) = do
         hPutStrLn stderr $ "\"" ++ cmd ++ "\" not supported"
