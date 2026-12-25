@@ -14,6 +14,7 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (defvar hhp-process-running nil)
+(defvar hhp-process-current nil "The process which is handling a command")
 
 (defvar-local hhp-process-process-name nil)
 (defvar-local hhp-process-original-buffer nil)
@@ -45,8 +46,16 @@
 	(setq hhp-process-callback callback)
 	(setq hhp-process-hook hook2)
 	(erase-buffer)
-	(let ((pro (hhp-get-process cpro name buf)))
-	  (process-send-string pro cmd)
+	;; Ignoring the sentinel of an old process.
+	(setq hhp-process-current nil)
+	(let (pro sent)
+	  (unwind-protect
+	      (progn
+		(setq pro (hhp-get-process cpro name buf))
+		(setq hhp-process-current pro)
+		(process-send-string pro cmd)
+		(setq sent t))
+	    (unless sent (setq hhp-process-running nil)))
 	  (when hhp-debug
 	    (hhp-with-debug-buffer
 	     (insert (format "%% %s" cmd))))
@@ -98,7 +107,15 @@
 	  (setq hhp-process-running nil)))))))
 
 (defun hhp-process-sentinel (process event)
-  (setq hhp-process-running nil))
+  (when (and hhp-process-running
+	     (eq process hhp-process-current)
+	     (not (process-live-p process)))
+    ;; Exited without OK/NG.
+    (unwind-protect
+	(hhp-with-current-buffer (process-buffer process)
+	  (funcall hhp-process-callback 'ng))
+      (setq hhp-process-running nil))
+    (message "hhpi: %s" (replace-regexp-in-string "\n+\\'" "" event))))
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
@@ -113,7 +130,7 @@
     (setq hhp-process-num-of-results (or n 1))
     (let ((pro (hhp-with-process cmd 'hhp-process-callback nil hook)))
       (condition-case nil
-	  (while (null hhp-process-rendezvous)
+	  (while (and hhp-process-running (null hhp-process-rendezvous))
 	    ;; 0.01 is too fast for Emacs 24.4.
 	    ;; (sit-for 0.1 t) may get stuck when tooltip is displayed.
 	    (sit-for 0.1)
