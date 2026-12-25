@@ -40,6 +40,7 @@ import Distribution.PackageDescription.Parsec (readGenericPackageDescription)
 #endif
 import Distribution.Types.ComponentRequestedSpec (defaultComponentRequestedSpec)
 import Distribution.Types.Flag (mkFlagAssignment, mkFlagName)
+import Distribution.Types.LibraryName (libraryNameString)
 import Distribution.Types.PackageName (unPackageName)
 #if MIN_VERSION_Cabal(3,6,0)
 import Distribution.Utils.Path (getSymbolicPath, SymbolicPath)
@@ -53,9 +54,9 @@ import GHC.Utils.Monad (liftIO)
 import Control.Exception (throwIO)
 import Control.Monad (filterM)
 import Data.List (isPrefixOf)
-import Data.Maybe (fromMaybe, mapMaybe, maybeToList)
+import Data.Maybe (fromMaybe, listToMaybe, mapMaybe, maybeToList)
 import Data.Set (fromList, toList)
-import System.Directory (doesFileExist)
+import System.Directory (doesDirectoryExist, doesFileExist)
 import System.Environment (lookupEnv)
 import System.FilePath (
     dropExtension,
@@ -81,10 +82,17 @@ getCompilerOptions
     -> Maybe FilePath
     -> IO CompilerOptions
 getCompilerOptions ghcopts cradle pkgDesc hsFile = do
-    gopts <-
-        getGHCOptions ghcopts cradle rdir $
-            maybe (unsafeHead "getCompilerOptions" buildInfos) snd $
+    mdist <- findDistDir rdir pkgDesc
+    -- Libraries are also loaded from their sources.
+    genDirs <- case mdist of
+        Nothing -> return cabalBuildDirs
+        Just dist -> concat <$> mapM (generatedDirs dist . fst) components
+    let (comp, binfo) =
+            maybe (unsafeHead "getCompilerOptions" components) snd $
                 findComponent cradle pkgDesc hsFile
+    macroDirs <- maybe (return cabalBuildDirs) (`generatedDirs` comp) mdist
+    gopts <- getGHCOptions ghcopts cradle (map (rdir </>) macroDirs) binfo
+    let idirs = includeDirectories rdir wdir $ cabalSourceDirs buildInfos ++ genDirs
     dbPkgs <- ghcPkgListEx (cradlePkgDbStack cradle)
     let compOpt = CompilerOptions gopts idirs (depPkgs dbPkgs)
     return compOpt
@@ -93,8 +101,8 @@ getCompilerOptions ghcopts cradle pkgDesc hsFile = do
     rdir = cradleRootDir cradle
     cfile = fromMaybe "error getCompilerOptions" $ cradleCabalFile cradle
     thisPkg = dropExtension $ takeFileName cfile
-    buildInfos = cabalAllBuildInfo cradle pkgDesc hsFile
-    idirs = includeDirectories rdir wdir $ cabalSourceDirs buildInfos
+    components = componentsFor cradle pkgDesc hsFile
+    buildInfos = map snd components
     depPkgs ps =
         attachPackageIds ps $
             removeThem (problematicPackages ++ [thisPkg]) $
@@ -123,15 +131,49 @@ lookup3 k (t@(a, _, _) : ls)
 ----------------------------------------------------------------
 -- Include directories for modules
 
+-- | Directories for generated files of "cabal v1-build".
 cabalBuildDirs :: [FilePath]
 cabalBuildDirs = ["dist/build", "dist/build/autogen"]
 
 includeDirectories :: FilePath -> FilePath -> [FilePath] -> [FilePath]
 includeDirectories cdir wdir dirs = uniqueAndSort (extdirs ++ [cdir, wdir])
   where
-    extdirs = map expand $ dirs ++ cabalBuildDirs
+    extdirs = map expand dirs
     expand "." = cdir
     expand subdir = cdir </> subdir
+
+-- | Finding the directory where "cabal build" puts files of this package.
+--   "dist-newstyle" is in a parent directory if "cabal.project" is there.
+findDistDir :: FilePath -> PackageDescription -> IO (Maybe FilePath)
+findDistDir rdir pd = do
+    ver <- getGHC
+    let sub =
+            "dist-newstyle"
+                </> "build"
+                </> display buildPlatform
+                </> ("ghc-" ++ display ver)
+                </> display (P.package pd)
+    listToMaybe <$> filterM doesDirectoryExist (map (</> sub) $ ancestors rdir)
+  where
+    ancestors dir
+        | dir == dir' = [dir]
+        | otherwise = dir : ancestors dir'
+      where
+        dir' = takeDirectory dir
+
+-- | Existing directories which contain generated files of the component.
+generatedDirs :: FilePath -> ComponentName -> IO [FilePath]
+generatedDirs dist cname = filterM doesDirectoryExist $ concatMap dirs ["", "noopt", "opt"]
+  where
+    (cdir, name) = case cname of
+        MainLib -> ("", "")
+        SubLib n -> ("l" </> n, n)
+        Exe n -> ("x" </> n, n)
+        Test n -> ("t" </> n, n)
+        Bench n -> ("b" </> n, n)
+    dirs opt = [build, build </> (name ++ "-tmp"), build </> "autogen"]
+      where
+        build = dist </> cdir </> opt </> "build" </> name
 
 ----------------------------------------------------------------
 
@@ -164,9 +206,9 @@ parseCabalFile file = do
 ----------------------------------------------------------------
 
 getGHCOptions
-    :: [GHCOption] -> Cradle -> FilePath -> BuildInfo -> IO [GHCOption]
-getGHCOptions ghcopts cradle rdir binfo = do
-    cabalCpp <- cabalCppOptions rdir
+    :: [GHCOption] -> Cradle -> [FilePath] -> BuildInfo -> IO [GHCOption]
+getGHCOptions ghcopts cradle macroDirs binfo = do
+    cabalCpp <- cabalCppOptions macroDirs
     let cpps = map ("-optP" ++) $ P.cppOptions binfo ++ cabalCpp
     return $ ghcopts ++ pkgDb ++ exts ++ [lang] ++ libs ++ libDirs ++ cpps
   where
@@ -176,39 +218,62 @@ getGHCOptions ghcopts cradle rdir binfo = do
     exts = map (("-X" ++) . display) $ P.usedExtensions binfo
     libs = map ("-l" ++) $ P.extraLibs binfo
 
-cabalCppOptions :: FilePath -> IO [String]
-cabalCppOptions dir = do
-    exist <- doesFileExist cabalMacro
-    return $
-        if exist
-            then ["-include", cabalMacro]
-            else []
-  where
-    cabalMacro = dir </> "dist/build/autogen/cabal_macros.h"
+cabalCppOptions :: [FilePath] -> IO [String]
+cabalCppOptions dirs = do
+    macros <- filterM doesFileExist $ map (</> "cabal_macros.h") dirs
+    return $ case macros of
+        [] -> []
+        macro : _ -> ["-include", macro]
 
 ----------------------------------------------------------------
+
+data ComponentName
+    = MainLib
+    | SubLib String
+    | Exe String
+    | Test String
+    | Bench String
+
+type Component = (ComponentName, BuildInfo)
 
 -- | Extracting all 'BuildInfo' for libraries, executables, and tests.
 cabalAllBuildInfo
     :: Cradle -> PackageDescription -> Maybe FilePath -> [BuildInfo]
-cabalAllBuildInfo cradle pd mHsFile = libBI ++ subBI ++ addBI
-  where
-    libBI = map P.libBuildInfo $ maybeToList $ P.library pd
-    subBI = map P.libBuildInfo $ P.subLibraries pd
-    addBI = case mHsFile of
-        Nothing -> cabalExtraBuildInfo pd
-        Just hsFile ->
-            let dir = takeRelativePath cradle hsFile
-             in filter (any (`contains` dir) . sourceDirs) $ cabalExtraBuildInfo pd
+cabalAllBuildInfo cradle pd mHsFile = map snd $ componentsFor cradle pd mHsFile
 
 -- | Extracting all 'BuildInfo' regardless of files.
 cabalAllBuildInfo'
     :: PackageDescription -> [BuildInfo]
-cabalAllBuildInfo' pd = libBI ++ subBI ++ addBI
+cabalAllBuildInfo' = map snd . allComponents
+
+-- | Libraries and the components containing the file.
+componentsFor :: Cradle -> PackageDescription -> Maybe FilePath -> [Component]
+componentsFor _ pd Nothing = allComponents pd
+componentsFor cradle pd (Just hsFile) =
+    libComponents pd
+        ++ filter (any (`contains` dir) . sourceDirs . snd) (extraComponents pd)
   where
-    libBI = map P.libBuildInfo $ maybeToList $ P.library pd
-    subBI = map P.libBuildInfo $ P.subLibraries pd
-    addBI = cabalExtraBuildInfo pd
+    dir = takeRelativePath cradle hsFile
+
+allComponents :: PackageDescription -> [Component]
+allComponents pd = libComponents pd ++ extraComponents pd
+
+libComponents :: PackageDescription -> [Component]
+libComponents pd =
+    [(MainLib, P.libBuildInfo l) | l <- maybeToList $ P.library pd]
+        ++ [(SubLib $ libName l, P.libBuildInfo l) | l <- P.subLibraries pd]
+  where
+    libName = maybe "" display . libraryNameString . P.libName
+
+extraComponents :: PackageDescription -> [Component]
+extraComponents pd = exes ++ tests ++ benches
+  where
+    exes = [(Exe $ display $ P.exeName e, P.buildInfo e) | e <- P.executables pd]
+    tests = [(Test $ display $ P.testName t, P.testBuildInfo t) | t <- P.testSuites pd]
+    benches =
+        [ (Bench $ display $ P.benchmarkName b, P.benchmarkBuildInfo b)
+        | b <- P.benchmarks pd
+        ]
 
 -- | The source directory which contains the file.
 --   Files with the same result are compiled with the same options.
@@ -222,7 +287,7 @@ findComponent
     :: Cradle
     -> PackageDescription
     -> Maybe FilePath
-    -> Maybe (FilePath, BuildInfo)
+    -> Maybe (FilePath, Component)
 findComponent _ _ Nothing = Nothing
 findComponent cradle pd (Just hsFile) = case candidates of
     [] -> Nothing
@@ -230,21 +295,14 @@ findComponent cradle pd (Just hsFile) = case candidates of
   where
     dir = takeRelativePath cradle hsFile
     candidates =
-        [ (length $ splitDir d, (d, b))
-        | b <- cabalAllBuildInfo' pd
-        , d <- sourceDirs b
+        [ (length $ splitDir d, (d, c))
+        | c <- allComponents pd
+        , d <- sourceDirs $ snd c
         , d `contains` dir
         ]
     closer x y
         | fst y > fst x = y
         | otherwise = x
-
-cabalExtraBuildInfo :: PackageDescription -> [BuildInfo]
-cabalExtraBuildInfo pd = execBI ++ testBI ++ benchBI
-  where
-    execBI = map P.buildInfo $ P.executables pd
-    testBI = map P.testBuildInfo $ P.testSuites pd
-    benchBI = map P.benchmarkBuildInfo $ P.benchmarks pd
 
 -- | Cabal uses the package root if hs-source-dirs is not specified.
 sourceDirs :: BuildInfo -> [FilePath]
