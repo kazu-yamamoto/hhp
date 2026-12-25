@@ -11,6 +11,7 @@
 - Fix hhpi arguments, browse, find, lint and mixed output. [#24](https://github.com/kazu-yamamoto/hhp/pull/24)
 - Exit code of hhpc check, small fixes and removing obsolete code. [#25](https://github.com/kazu-yamamoto/hhp/pull/25)
 - Use the newer one of dist and dist-newstyle. [#26](https://github.com/kazu-yamamoto/hhp/pull/26)
+- Add README.md to the package. [#27](https://github.com/kazu-yamamoto/hhp/pull/27)
 
 ## 2026-09-07 v1.0.5
 
