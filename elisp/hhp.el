@@ -29,7 +29,7 @@
 	       (< emacs-minor-version minor)))
       (error "hhp requires at least Emacs %d.%d" major minor)))
 
-(defconst hhp-version "1.0.5")
+(defconst hhp-version "1.1.0")
 
 ;; (eval-when-compile
 ;;  (require 'haskell-mode))
