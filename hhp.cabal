@@ -38,6 +38,7 @@ data-files:
 data-dir:           elisp
 extra-source-files:
     ChangeLog.md
+    README.md
     test/data/*.cabal
     test/data/*.hs
     test/data/broken-cabal/*.cabal
