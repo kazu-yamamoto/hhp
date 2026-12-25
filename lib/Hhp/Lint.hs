@@ -18,12 +18,15 @@ lintSyntax opt file = handle handler $ pack <$> hlint (file : "--quiet" : hopts)
   where
     pack = convert opt . map (init . show) -- init drops the last \n.
     hopts = hlintOpts opt
-    handler (SomeException e) = return $ checkErrorPrefix ++ show e ++ "\n"
+    handler (SomeException e) = return $ convert opt [checkErrorPrefix ++ show e]
 #else
+import Hhp.Logger (checkErrorPrefix)
 import Hhp.Types
 
+-- | Reporting that hlint is not available.
 lintSyntax :: Options
            -> FilePath  -- ^ A target file.
            -> IO String
-lintSyntax _ _ = return ""
+lintSyntax opt _ =
+    return $ convert opt [checkErrorPrefix ++ "hhp was built without hlint. Install hhp with \"-fhlint\"."]
 #endif

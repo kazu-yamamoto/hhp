@@ -22,6 +22,7 @@ module Hhp.Ghc (
     Symbol,
     SymMdlDb,
     getSymMdlDb,
+    emptySymMdlDb,
     lookupSym,
 
     -- * Misc

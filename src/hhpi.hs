@@ -24,6 +24,8 @@ import Control.Exception (Exception, SomeException (..))
 import qualified Control.Exception as E
 import Control.Monad (filterM, void, when)
 import Data.IORef
+import Data.List (inits, tails)
+import Data.Maybe (fromMaybe)
 import Data.Set (Set)
 import qualified Data.Set as S
 import Data.Version (showVersion)
@@ -31,6 +33,7 @@ import System.Console.GetOpt
 import System.Directory (doesFileExist, setCurrentDirectory)
 import System.Environment (getArgs)
 import System.IO (hFlush, stdout)
+import Text.Read (readMaybe)
 
 import Hhp
 import Hhp.Ghc
@@ -144,7 +147,8 @@ setupDB cradle mlibdir opt mvar = E.handle handler $ do
     db <- run cradle mlibdir opt $ \_ -> getSymMdlDb
     putMVar mvar db
   where
-    handler (SomeException _) = return () -- fixme: put emptyDb?
+    -- "find" waits for this.
+    handler (SomeException _) = putMVar mvar emptySymMdlDb
 
 ----------------------------------------------------------------
 
@@ -274,15 +278,37 @@ parseLintOptions optFile = case brk (== ']') (dropWhile (/= '[') optFile) of
 
 ----------------------------------------------------------------
 
+-- | Both a file name and an expression may contain spaces.
+--   The shortest existing file is chosen.
+splitFileArg :: String -> IO (FilePath, String)
+splitFileArg arg = fromMaybe (break (== ' ') arg) <$> findM (doesFileExist . fst) cands
+  where
+    cands = [(f, dropWhile (== ' ') e) | (f, e@(' ' : _)) <- zip (inits arg) (tails arg)]
+    findM _ [] = return Nothing
+    findM p (x : xs) = do
+        ok <- p x
+        if ok then return (Just x) else findM p xs
+
+-- | "<file> <line> <column>" where a file name may contain spaces.
+--   No types are found in line 0.
+parseTypeArg :: String -> (FilePath, Int, Int)
+parseTypeArg arg = fromMaybe (arg, 0, 0) $ do
+    (arg', column) <- splitLast arg
+    (file, line) <- splitLast arg'
+    return (file, line, column)
+  where
+    splitLast str = case break (== ' ') $ dropSpaces $ reverse str of
+        (n, ' ' : rest) -> (,) (reverse $ dropSpaces rest) <$> readMaybe (reverse n)
+        _ -> Nothing
+    dropSpaces = dropWhile (== ' ')
+
 showInfo
     :: Options
     -> (FilePath -> Ghc (Set FilePath))
     -> FilePath
     -> Ghc (String, Bool, Set FilePath)
 showInfo opt switchTo fileArg = do
-    let (file, expr) = case words fileArg of
-            [file0, expr0] -> (file0, expr0)
-            _ -> error "showInfo"
+    (file, expr) <- liftIO $ splitFileArg fileArg
     set <- switchTo file
     set' <- newFileSet set file
     ret <- info opt file expr
@@ -294,12 +320,10 @@ showType
     -> FilePath
     -> Ghc (String, Bool, Set FilePath)
 showType opt switchTo fileArg = do
-    let (file, line, column) = case words fileArg of
-            [file0, line0, column0] -> (file0, line0, column0)
-            _ -> error "showInfo"
+    let (file, line, column) = parseTypeArg fileArg
     set <- switchTo file
     set' <- newFileSet set file
-    ret <- types opt file (read line) (read column)
+    ret <- types opt file line column
     return (ret, True, set')
 
 ----------------------------------------------------------------
