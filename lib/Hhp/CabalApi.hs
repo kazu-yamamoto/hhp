@@ -53,11 +53,20 @@ import GHC.Utils.Monad (liftIO)
 import Control.Exception (throwIO)
 import Control.Monad (filterM)
 import Data.List (isPrefixOf)
-import Data.Maybe (fromMaybe, listToMaybe, mapMaybe, maybeToList)
+import Data.Maybe (fromMaybe, mapMaybe, maybeToList)
 import Data.Set (fromList, toList)
 import System.Directory (doesFileExist)
 import System.Environment (lookupEnv)
-import System.FilePath (dropExtension, takeDirectory, takeFileName, (</>))
+import System.FilePath (
+    dropExtension,
+    dropTrailingPathSeparator,
+    makeRelative,
+    normalise,
+    splitDirectories,
+    takeDirectory,
+    takeFileName,
+    (</>),
+ )
 
 import Hhp.GhcPkg
 import Hhp.Types
@@ -73,7 +82,9 @@ getCompilerOptions
     -> IO CompilerOptions
 getCompilerOptions ghcopts cradle pkgDesc hsFile = do
     gopts <-
-        getGHCOptions ghcopts cradle rdir $ unsafeHead "getCompilerOptions" buildInfos
+        getGHCOptions ghcopts cradle rdir $
+            maybe (unsafeHead "getCompilerOptions" buildInfos) snd $
+                findComponent cradle pkgDesc hsFile
     dbPkgs <- ghcPkgListEx (cradlePkgDbStack cradle)
     let compOpt = CompilerOptions gopts idirs (depPkgs dbPkgs)
     return compOpt
@@ -184,53 +195,74 @@ cabalAllBuildInfo cradle pd mHsFile = libBI ++ subBI ++ addBI
   where
     libBI = map P.libBuildInfo $ maybeToList $ P.library pd
     subBI = map P.libBuildInfo $ P.subLibraries pd
-    addBI = fst $ cabalExtraBuildInfo (Just cradle) pd mHsFile
+    addBI = case mHsFile of
+        Nothing -> cabalExtraBuildInfo pd
+        Just hsFile ->
+            let dir = takeRelativePath cradle hsFile
+             in filter (any (`contains` dir) . sourceDirs) $ cabalExtraBuildInfo pd
 
--- for testing
+-- | Extracting all 'BuildInfo' regardless of files.
 cabalAllBuildInfo'
     :: PackageDescription -> [BuildInfo]
 cabalAllBuildInfo' pd = libBI ++ subBI ++ addBI
   where
     libBI = map P.libBuildInfo $ maybeToList $ P.library pd
     subBI = map P.libBuildInfo $ P.subLibraries pd
-    addBI = fst $ cabalExtraBuildInfo Nothing pd Nothing
+    addBI = cabalExtraBuildInfo pd
 
+-- | The source directory which contains the file.
+--   Files with the same result are compiled with the same options.
 getHsSourceDir
     :: Cradle -> PackageDescription -> Maybe FilePath -> Maybe FilePath
-getHsSourceDir cradle pd mHsFile =
-    snd $ cabalExtraBuildInfo (Just cradle) pd mHsFile
+getHsSourceDir cradle pd mHsFile = fst <$> findComponent cradle pd mHsFile
 
-cabalExtraBuildInfo
-    :: Maybe Cradle
+-- | Finding the component whose source directory is the closest to the file.
+--   Libraries are preferred if two or more components share the directory.
+findComponent
+    :: Cradle
     -> PackageDescription
     -> Maybe FilePath
-    -> ([BuildInfo], Maybe FilePath)
-cabalExtraBuildInfo mcradle pd mHsFile = (addBI, hsDir addBI)
+    -> Maybe (FilePath, BuildInfo)
+findComponent _ _ Nothing = Nothing
+findComponent cradle pd (Just hsFile) = case candidates of
+    [] -> Nothing
+    c : cs -> Just $ snd $ foldl closer c cs
+  where
+    dir = takeRelativePath cradle hsFile
+    candidates =
+        [ (length $ splitDir d, (d, b))
+        | b <- cabalAllBuildInfo' pd
+        , d <- sourceDirs b
+        , d `contains` dir
+        ]
+    closer x y
+        | fst y > fst x = y
+        | otherwise = x
+
+cabalExtraBuildInfo :: PackageDescription -> [BuildInfo]
+cabalExtraBuildInfo pd = execBI ++ testBI ++ benchBI
   where
     execBI = map P.buildInfo $ P.executables pd
     testBI = map P.testBuildInfo $ P.testSuites pd
     benchBI = map P.benchmarkBuildInfo $ P.benchmarks pd
-    addBI0 = execBI ++ testBI ++ benchBI
-    addBI = case mHsFile of
-        Nothing -> addBI0 -- fixme: Is [] more suitable?
-        Just hsFile -> case mcradle of
-            Nothing -> addBI0 -- fixme: Is [] more suitable?
-            Just cradle -> do
-                let hsFile' = takeRelativePath cradle hsFile
-                 in filter (include hsFile') addBI0
-    include hsFile b = any (`match` hsFile) $ map toPath $ P.hsSourceDirs b
-    match "." _ = True
-    match dir fn = dir `isPrefixOf` fn
-    hsDir [] = Nothing
-    hsDir (b : _) = toPath <$> listToMaybe (P.hsSourceDirs b)
 
+-- | Cabal uses the package root if hs-source-dirs is not specified.
+sourceDirs :: BuildInfo -> [FilePath]
+sourceDirs b = case P.hsSourceDirs b of
+    [] -> ["."]
+    ds -> map toPath ds
+
+-- | Comparing by path components: "src" does not contain "src-exe".
+contains :: FilePath -> FilePath -> Bool
+contains dir fn = splitDir dir `isPrefixOf` splitDir fn
+
+splitDir :: FilePath -> [FilePath]
+splitDir = filter (/= ".") . splitDirectories . dropTrailingPathSeparator . normalise
+
+-- | The directory of a file, relative to the project root.
 takeRelativePath :: Cradle -> FilePath -> FilePath
-takeRelativePath cradle fn = rp
-  where
-    root = cradleRootDir cradle
-    rp
-        | root `isPrefixOf` fn = takeDirectory $ drop (length root + 1) fn
-        | otherwise = takeDirectory fn
+takeRelativePath cradle fn =
+    takeDirectory $ makeRelative (cradleRootDir cradle) $ cradleCurrentDir cradle </> fn
 
 ----------------------------------------------------------------
 

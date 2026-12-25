@@ -60,7 +60,7 @@ infoExpr
     -- ^ A Haskell expression.
     -> IO String
 infoExpr opt cradle file expr = withGHC' $ do
-    _ <- initializeFlagsWithCradle opt cradle Nothing
+    _ <- initializeFlagsWithCradle opt cradle $ Just file
     info opt file expr
 
 -- | Obtaining information of a target expression. (GHCi's info:)
@@ -92,7 +92,7 @@ typeExpr
     -- ^ Column number.
     -> IO String
 typeExpr opt cradle file lineNo colNo = withGHC' $ do
-    _ <- initializeFlagsWithCradle opt cradle Nothing
+    _ <- initializeFlagsWithCradle opt cradle $ Just file
     types opt file lineNo colNo
 
 -- | Obtaining type of a target expression. (GHCi's type:)

@@ -45,6 +45,9 @@ extra-source-files:
     test/data/broken-cabal/*.cabal
     test/data/broken-sandbox/*.cabal
     test/data/broken-sandbox/cabal.sandbox.config
+    test/data/check-component/*.cabal
+    test/data/check-component/src/*.hs
+    test/data/check-component/src-exe/*.hs
     test/data/check-test-subdir/*.cabal
     test/data/check-test-subdir/src/Check/Test/*.hs
     test/data/check-test-subdir/test/*.hs

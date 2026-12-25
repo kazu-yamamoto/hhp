@@ -112,7 +112,7 @@ main =
         mvar <- liftIO newEmptyMVar
         mlibdir <- getSystemLibDir
         void $ forkIO $ setupDB cradle mlibdir opt mvar
-        ref <- newIORef $ Just "."
+        ref <- newIORef Nothing
         run cradle mlibdir opt $ loop cradle opt S.empty mvar ref
       where
         -- this is just in case.
@@ -153,7 +153,9 @@ loop
     -> Options
     -> Set FilePath
     -> MVar SymMdlDb
-    -> IORef (Maybe FilePath)
+    -> IORef (Maybe (Maybe FilePath))
+    -- ^ The source directory for the current flags.
+    --   'Nothing' means the flags for all components.
     -> (Reset, GetHSDir)
     -> Ghc ()
 loop cradle opt set mvar ref ops@(reset, getHsDir) = do
@@ -162,18 +164,16 @@ loop cradle opt set mvar ref ops@(reset, getHsDir) = do
         arg = dropWhile (== ' ') arg'
     (ret, ok, set') <- case cmd of
         "check" -> do
-            rp0 <- liftIO $ readIORef ref
-            let rp1 = getHsDir $ Just arg
-            when (rp0 /= rp1) $ do
-                liftIO $ writeIORef ref rp1
-                reset $ Just arg
-            checkStx opt set arg
+            set0 <- switchTo arg
+            checkStx opt set0 arg
         "find" -> findSym opt set arg mvar
         "lint" -> lintStx opt set arg
-        "info" -> showInfo opt set arg
-        "type" -> showType opt set arg
+        "info" -> showInfo opt switchTo arg
+        "type" -> showType opt switchTo arg
         "boot" -> bootIt opt set
-        "browse" -> browseIt opt set arg
+        "browse" -> do
+            set0 <- switchToAll
+            browseIt opt set0 arg
         "quit" -> return ("quit", False, set)
         "" -> return ("quit", False, set)
         _ -> return ([], True, set)
@@ -185,6 +185,26 @@ loop cradle opt set mvar ref ops@(reset, getHsDir) = do
             liftIO $ putStrLn $ "NG " ++ replace ret
     liftIO $ hFlush stdout
     when ok $ loop cradle opt set' mvar ref ops
+  where
+    -- Files of another component cannot be loaded with new flags.
+    switchTo file = do
+        dir0 <- liftIO $ readIORef ref
+        let dir1 = Just $ getHsDir $ Just file
+        if dir0 == dir1
+            then return set
+            else do
+                reset $ Just file
+                liftIO $ writeIORef ref dir1
+                return S.empty
+    -- The front-end browses imported modules before checking a new file.
+    switchToAll = do
+        dir0 <- liftIO $ readIORef ref
+        case dir0 of
+            Nothing -> return set
+            Just _ -> do
+                reset Nothing
+                liftIO $ writeIORef ref Nothing
+                return S.empty
 
 ----------------------------------------------------------------
 
@@ -256,26 +276,28 @@ parseLintOptions optFile = case brk (== ']') (dropWhile (/= '[') optFile) of
 
 showInfo
     :: Options
-    -> Set FilePath
+    -> (FilePath -> Ghc (Set FilePath))
     -> FilePath
     -> Ghc (String, Bool, Set FilePath)
-showInfo opt set fileArg = do
+showInfo opt switchTo fileArg = do
     let (file, expr) = case words fileArg of
             [file0, expr0] -> (file0, expr0)
             _ -> error "showInfo"
+    set <- switchTo file
     set' <- newFileSet set file
     ret <- info opt file expr
     return (ret, True, set')
 
 showType
     :: Options
-    -> Set FilePath
+    -> (FilePath -> Ghc (Set FilePath))
     -> FilePath
     -> Ghc (String, Bool, Set FilePath)
-showType opt set fileArg = do
+showType opt switchTo fileArg = do
     let (file, line, column) = case words fileArg of
             [file0, line0, column0] -> (file0, line0, column0)
             _ -> error "showInfo"
+    set <- switchTo file
     set' <- newFileSet set file
     ret <- types opt file (read line) (read column)
     return (ret, True, set')

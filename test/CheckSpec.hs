@@ -5,7 +5,9 @@ import System.FilePath
 import Test.Hspec
 
 import Hhp
+import Hhp.Check (check)
 import Hhp.Cradle
+import Hhp.GHCApi (initializeFlagsWithCradle, withGHC')
 
 import Dir
 
@@ -43,6 +45,28 @@ spec = do
                 cradle <- findCradleWithoutSandbox
                 res <- checkSyntax defaultOptions cradle ["Baz.hs"]
                 res `shouldSatisfy` ("Baz.hs:7:1:Warning:" `isPrefixOf`)
+
+        it "uses the options of the component containing the file" $ do
+            withDirectory_ "test/data/check-component" $ do
+                cradle <- findCradleWithoutSandbox
+                checkSyntax defaultOptions cradle ["src-exe/Main.hs"]
+                    `shouldReturn` ""
+        it "finds the component from a sub directory" $ do
+            withDirectory_ "test/data/check-component/src-exe" $ do
+                cradle <- findCradleWithoutSandbox
+                checkSyntax defaultOptions cradle ["Main.hs"] `shouldReturn` ""
+        it "does not keep the options of another component" $ do
+            withDirectory_ "test/data/check-component" $ do
+                cradle <- findCradleWithoutSandbox
+                res <- withGHC' $ do
+                    (reset, _) <- initializeFlagsWithCradle defaultOptions cradle Nothing
+                    reset $ Just "src-exe/Main.hs"
+                    r1 <- check defaultOptions ["src-exe/Main.hs"]
+                    reset $ Just "src/Lib.hs"
+                    r2 <- check defaultOptions ["src/Lib.hs"]
+                    return (either id id r1, either id id r2)
+                fst res `shouldBe` ""
+                snd res `shouldSatisfy` ("hidden package" `isInfixOf`)
 
         context "without errors" $ do
             it "doesn't output empty line" $ do
