@@ -8,16 +8,16 @@ author:             Kazu Yamamoto <kazu@iij.ad.jp>
 homepage:           https://github.com/kazu-yamamoto/hhp
 synopsis:           Happy Haskell Programming
 description:
-    The hhp command is a backend command to enrich
+    The hhpc/hhpi commands are backend commands to enrich
     Haskell programming on editors.
-    The hhpc/hhpi commands are based on HHP library
+    They are based on HHP library
     which is a wrapper of GHC API and Cabal API.
     This package includes the hhpc command,
     the hhpi command,
     the HHP library, and Emacs front-end.
     For more information, please see its home page.
     Version 0.x.x supports GHC 8.x only whereas version
-    1.x.x suports GHC 9.x only.
+    1.x.x supports GHC 9.4 or later.
 
 category:           Development
 build-type:         Simple

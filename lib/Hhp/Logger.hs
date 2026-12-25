@@ -77,7 +77,7 @@ appendLogRef (LogRef ref) flag _ sev src msg = do
 
 ----------------------------------------------------------------
 
--- | Set the session flag (e.g. "-Wall" or "-w:") then
+-- | Set the session flag (e.g. "-Wall" or "-w") then
 --   executes a body. Log messages are returned as 'String'.
 --   Right is success and Left is failure.
 withLogger :: Options -> (DynFlags -> DynFlags) -> Ghc () -> Ghc (Either String String)

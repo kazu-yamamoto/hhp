@@ -306,7 +306,7 @@ data ComponentName
 
 type Component = (ComponentName, BuildInfo)
 
--- | Extracting all 'BuildInfo' for libraries, executables, and tests.
+-- | Extracting all 'BuildInfo' for libraries, executables, tests and benchmarks.
 cabalAllBuildInfo
     :: Cradle -> PackageDescription -> Maybe FilePath -> [BuildInfo]
 cabalAllBuildInfo cradle pd mHsFile = map snd $ componentsFor cradle pd mHsFile

@@ -239,7 +239,7 @@ setWarnTypedHoles dflag = wopt_set dflag Opt_WarnTypedHoles
 setPartialSignatures :: DynFlags -> DynFlags
 setPartialSignatures df = xopt_set (xopt_set df PartialTypeSignatures) NamedWildCards
 
--- | Set 'DynFlags' equivalent to "-w:".
+-- | Set 'DynFlags' equivalent to "-w".
 setNoWarningFlags :: DynFlags -> DynFlags
 setNoWarningFlags df = df{warningFlags = E.empty}
 

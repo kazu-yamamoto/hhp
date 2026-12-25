@@ -69,7 +69,7 @@ checkStatus opt fileNames = do
 
 ----------------------------------------------------------------
 
--- | Expanding Haskell Template.
+-- | Expanding Template Haskell.
 expandTemplate
     :: Options
     -> Cradle
@@ -87,7 +87,7 @@ expandTemplate opt cradle files = withGHC sessionName $ do
 
 ----------------------------------------------------------------
 
--- | Expanding Haskell Template.
+-- | Expanding Template Haskell.
 expand
     :: Options
     -> [FilePath]

@@ -13,15 +13,6 @@
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ;;;
-;;; Customize Variables
-;;;
-
-(defvar hhp-idle-timer-interval 30
- "*Period of idle timer in second. When timeout, the names of
-unloaded modules are loaded")
-
-;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-;;;
 ;;; Constants
 ;;;
 
@@ -70,7 +61,7 @@ unloaded modules are loaded")
   (let* ((syms '(hhp-module-names
 		 hhp-language-extensions
 		 hhp-option-flags
-		 ;; hard coded in main.hs
+		 ;; hard coded in lib/Hhp/Boot.hs
 		 hhp-keyword-Prelude
 		 hhp-keyword-Control.Applicative
 		 hhp-keyword-Control.Exception
@@ -83,7 +74,7 @@ unloaded modules are loaded")
     (hhp-set syms vals))
   (hhp-add hhp-module-names "qualified")
   (hhp-add hhp-module-names "hiding")
-  ;; hard coded in main.hs
+  ;; hard coded in lib/Hhp/Boot.hs
   (hhp-merge-keywords '("Prelude"
 			"Control.Applicative"
 			"Control.Exception"
@@ -271,10 +262,5 @@ unloaded modules are loaded")
 	(hhp-add ret (match-string-no-properties 2))
 	(forward-line)))
     ret))
-
-;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-;;;
-;;; Background Idle Timer
-;;;
 
 (provide 'hhp-comp)
