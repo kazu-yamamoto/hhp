@@ -5,6 +5,7 @@ module Hhp.Find (
     SymMdlDb,
     findSymbol,
     getSymMdlDb,
+    emptySymMdlDb,
     lookupSym,
 ) where
 
@@ -49,6 +50,10 @@ getSymMdlDb = do
     return (SymMdlDb m)
   where
     tieup x = (unsafeHead "getSymMdlDb" (map fst x), map snd x)
+
+-- | 'SymMdlDb' without symbols.
+emptySymMdlDb :: SymMdlDb
+emptySymMdlDb = SymMdlDb M.empty
 
 -- | Looking up 'SymMdlDb' with 'Symbol' to find modules.
 lookupSym :: Options -> Symbol -> SymMdlDb -> String

@@ -22,10 +22,15 @@ spec = do
                 res <- lintSyntax defaultOptions "test/data/hhp-check/Data/Foo.hs"
                 res `shouldBe` ""
 #else
+import Data.List (isInfixOf)
 import Test.Hspec
+
+import Hhp
 
 spec :: Spec
 spec = do
     describe "lintSyntax" $ do
-        it "check syntax with HLint" $ do True `shouldBe` True
+        it "reports that HLint is not available" $ do
+            res <- lintSyntax defaultOptions "test/data/hlint.hs"
+            res `shouldSatisfy` ("without hlint" `isInfixOf`)
 #endif

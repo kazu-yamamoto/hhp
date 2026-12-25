@@ -100,7 +100,11 @@ processExports opt minfo = mapM (showExport opt minfo) $ removeOps $ G.modInfoEx
   where
     removeOps
         | operators opt = id
-        | otherwise = filter (isAlpha . unsafeHead "processExports" . getOccString)
+        | otherwise = filter (isIdent . unsafeHead "processExports" . getOccString)
+
+-- | Checking the first character of a name which is not an operator.
+isIdent :: Char -> Bool
+isIdent c = isAlpha c || c == '_'
 
 showExport :: Options -> ModuleInfo -> Name -> Ghc String
 showExport opt minfo e = do
@@ -123,7 +127,7 @@ showExport opt minfo e = do
                 (" :: " ++ typeName) `justIf` detailed opt
         | otherwise = return Nothing
     formatOp nm@(n : _)
-        | isAlpha n = nm
+        | isIdent n = nm
         | otherwise = "(" ++ nm ++ ")"
     formatOp "" = error "formatOp"
     inOtherModule :: Name -> Ghc (Maybe TyThing)
