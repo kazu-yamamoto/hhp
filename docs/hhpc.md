@@ -18,7 +18,7 @@ rank: 3
 <dt>hhpc browse [&lt;package&gt;:]&lt;module&gt;</dt>
 <dd>Displays symbols of &lt;module&gt;</dd>
 <dt>hhpc check &lt;HaskellFile&gt;</dt>
-<dd>Checks syntax with GHC</dd>
+<dd>Checks syntax with GHC. The exit code is 1 if there are errors, and 0 if there are only warnings.</dd>
 <dt>hhpc expand &lt;HaskellFile&gt;</dt>
 <dd>Expands Template Haskell</dd>
 <dt>hhpc debug &lt;HaskellFile&gt;</dt>
