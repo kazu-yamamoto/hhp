@@ -15,7 +15,7 @@ import Data.List (intercalate)
 data OutputStyle
     = -- | S expression style.
       LispStyle
-    | -- | Plain textstyle.
+    | -- | Plain text style.
       PlainStyle
 
 -- | The type for line separator. Historically, a Null string is used.
@@ -180,7 +180,7 @@ type PackageVersion = String
 -- | A package id.
 type PackageId = String
 
--- | A package's name, verson and id.
+-- | A package's name, version and id.
 type Package = (PackageBaseName, PackageVersion, PackageId)
 
 pkgName :: Package -> PackageBaseName

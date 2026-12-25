@@ -12,7 +12,7 @@
 ;; (add-hook 'haskell-mode-hook (lambda () (hhp-init)))
 ;;
 ;; Or if you wish to display error each goto next/prev error,
-;; set hhp-display-error valiable.
+;; set hhp-display-error variable.
 ;;
 ;; (setq hhp-display-error 'minibuffer) ; to minibuffer
 ;; ; (setq hhp-display-error 'other-buffer) ; to other-buffer

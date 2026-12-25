@@ -223,7 +223,7 @@ checkStx opt set file = do
     eret <- check opt files
     case eret of
         Right ret -> return (ret, True, set')
-        Left ret -> return (ret, True, set) -- fxime: set
+        Left ret -> return (ret, True, set) -- fixme: set
 
 newFileSet :: Set FilePath -> FilePath -> Ghc (Set FilePath)
 newFileSet set file = do
@@ -263,9 +263,9 @@ lintStx opt set optFile = liftIO $ do
 
 -- |
 -- >>> parseLintOptions "[\"--ignore=Use camelCase\", \"--ignore=Eta reduce\"] file name"
--- (["--ignore=Use camelCase", "--ignore=Eta reduce"], "file name")
+-- ("[\"--ignore=Use camelCase\", \"--ignore=Eta reduce\"]","file name")
 -- >>> parseLintOptions "file name"
--- ([], "file name")
+-- ("","file name")
 parseLintOptions :: String -> (String, String)
 parseLintOptions optFile = case brk (== ']') (dropWhile (/= '[') optFile) of
     ("", "") -> ([], optFile)

@@ -61,7 +61,7 @@ cabalSuffixLength :: Int
 cabalSuffixLength = length cabalSuffix
 
 -- Finding a Cabal file up to the root directory
--- Input: a directly to investigate
+-- Input: a directory to investigate
 -- Output: (the path to the directory containing a Cabal file
 --         ,the path to the Cabal file)
 cabalDir :: FilePath -> IO (FilePath, FilePath)

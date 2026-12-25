@@ -62,7 +62,7 @@
   (let ((case-fold-search nil))
     (goto-char (point-min))
     (while (not (eolp))
-      ;; qualified modlues are not merged at this moment.
+      ;; qualified modules are not merged at this moment.
       ;; fixme if it is improper.
       (if (looking-at "^import *\\([A-Z][^ \n]+\\) *(\\(.*\\))$")
 	  (let ((mod (match-string-no-properties 1))
@@ -85,7 +85,7 @@
 
 (defun hhp-save-buffer ()
   (interactive)
-  ;; fixme: better way then saving?
+  ;; fixme: better way than saving?
   (if hhp-check-command ;; hlint
       (if (buffer-modified-p)
 	  (call-interactively 'save-buffer))
