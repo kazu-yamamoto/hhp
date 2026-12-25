@@ -12,7 +12,8 @@ module Hhp.Gap (
   , languagesAndExtensions
   , setEmptyLogger
   , setLinkerOptions
-  , setLogger
+  , withLogAction
+  , withoutLogging
   , LogAction
   , SourceError
   , srcErrorMessages
@@ -37,9 +38,11 @@ import GHC.Unit.State (UnitState)
 import GHC.Driver.Session (supportedLanguagesAndExtensions)
 import GHC.Utils.Outputable (SDoc)
 
+import Control.Monad.Catch (bracket_)
+
 #if __GLASGOW_HASKELL__ >= 906
 ----------------------------------------------------------------
-import GHC (pushLogHookM, NamePprCtx, getNamePprCtx)
+import GHC (pushLogHookM, popLogHookM, NamePprCtx, getNamePprCtx)
 import GHC.Core.Type (mkScaledFunctionTys)
 import GHC.Driver.Backend (interpreterBackend)
 import GHC.Driver.Env (hsc_units)
@@ -78,8 +81,10 @@ setLinkerOptions df = df {
   , backend = interpreterBackend
   }
 
-setLogger :: LogAction -> Ghc ()
-setLogger logaction = pushLogHookM (\__defaultLogAction -> logaction)
+-- | Running an action with the logger only.
+withLogAction :: LogAction -> Ghc a -> Ghc a
+withLogAction logaction body =
+    bracket_ (pushLogHookM (\__defaultLogAction -> logaction)) popLogHookM body
 
 pprLocErrMessage :: MsgEnvelope GhcMessage -> SDoc
 pprLocErrMessage = pprLocMsgEnvelopeDefault
@@ -94,7 +99,7 @@ fromNE = toList
 ----------------------------------------------------------------
 #elif __GLASGOW_HASKELL__ >= 904
 ----------------------------------------------------------------
-import GHC (Backend(..), Type, pushLogHookM)
+import GHC (Backend(..), Type, pushLogHookM, popLogHookM)
 import GHC.Core.TyCo.Rep (Scaled)
 import GHC.Driver.Env (hsc_units)
 import GHC.Driver.Errors.Types (ErrorMessages, GhcMessage)
@@ -130,8 +135,10 @@ setLinkerOptions df = df {
   , backend = Interpreter
   }
 
-setLogger :: LogAction -> Ghc ()
-setLogger logaction = pushLogHookM (\__defaultLogAction -> logaction)
+-- | Running an action with the logger only.
+withLogAction :: LogAction -> Ghc a -> Ghc a
+withLogAction logaction body =
+    bracket_ (pushLogHookM (\__defaultLogAction -> logaction)) popLogHookM body
 
 pprLocErrMessage :: MsgEnvelope GhcMessage -> SDoc
 pprLocErrMessage = pprLocMsgEnvelope
@@ -154,7 +161,7 @@ mkScaledFunctionTys = mkVisFunTys
 ----------------------------------------------------------------
 #elif __GLASGOW_HASKELL__ >= 902
 ----------------------------------------------------------------
-import GHC (Backend(..), pushLogHookM, Type)
+import GHC (Backend(..), pushLogHookM, popLogHookM, Type)
 import GHC.Core.TyCo.Rep (Scaled)
 import GHC.Driver.Env (hsc_units)
 import GHC.Parser.Annotation (locA, LocatedA)
@@ -188,8 +195,10 @@ setLinkerOptions df = df {
   , backend = Interpreter
   }
 
-setLogger :: LogAction -> Ghc ()
-setLogger logaction = pushLogHookM (\__defaultLogAction -> logaction)
+-- | Running an action with the logger only.
+withLogAction :: LogAction -> Ghc a -> Ghc a
+withLogAction logaction body =
+    bracket_ (pushLogHookM (\__defaultLogAction -> logaction)) popLogHookM body
 
 pprLocErrMessage :: MsgEnvelope DecoratedSDoc -> SDoc
 pprLocErrMessage = pprLocMsgEnvelope
@@ -252,10 +261,13 @@ setLinkerOptions df = df {
   , hscTarget = HscInterpreted
   }
 
-setLogger :: LogAction -> Ghc ()
-setLogger logaction = do
+-- | Running an action with the logger only.
+withLogAction :: LogAction -> Ghc a -> Ghc a
+withLogAction logaction body = do
     dflag <- getSessionDynFlags
-    void $ setSessionDynFlags dflag { log_action = logaction }
+    let setLogger = void $ setSessionDynFlags dflag { log_action = logaction }
+        resetLogger = void $ setSessionDynFlags dflag
+    bracket_ setLogger resetLogger body
 
 pprLocErrMessage :: ErrMsg -> SDoc
 pprLocErrMessage = pprLocErrMsg
@@ -287,4 +299,12 @@ getNamePprCtx = G.getPrintUnqual
 mkScaledFunctionTys :: [Scaled Type] -> Type -> Type
 mkScaledFunctionTys = mkVisFunTys
 ----------------------------------------------------------------
+#endif
+
+-- | Messages must not be mixed with results in stdout.
+withoutLogging :: Ghc a -> Ghc a
+#if __GLASGOW_HASKELL__ >= 904
+withoutLogging = withLogAction $ \_ _ _ _ -> return ()
+#else
+withoutLogging = withLogAction $ \_ _ _ _ _ -> return ()
 #endif

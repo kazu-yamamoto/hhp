@@ -85,8 +85,7 @@ withLogger opt setDF body = handle (sourceError opt) $ do
     logref <- liftIO newLogRef
     withDynFlags setDF $ do
         withCmdFlags wflags $ do
-            setLogger $ appendLogRef logref
-            body
+            withLogAction (appendLogRef logref) body
             liftIO $ Right <$> readAndClearLogRef opt logref
   where
     wflags = filter ("-fno-warn" `isPrefixOf`) $ ghcOpts opt
