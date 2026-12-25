@@ -13,6 +13,7 @@
 - Use the newer one of dist and dist-newstyle. [#26](https://github.com/kazu-yamamoto/hhp/pull/26)
 - Add README.md to the package. [#27](https://github.com/kazu-yamamoto/hhp/pull/27)
 - Find dependencies in the cabal store. [#28](https://github.com/kazu-yamamoto/hhp/pull/28)
+- Fix comments and descriptions. [#29](https://github.com/kazu-yamamoto/hhp/pull/29)
 
 ## 2026-09-07 v1.0.5
 
