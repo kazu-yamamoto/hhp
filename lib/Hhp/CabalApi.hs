@@ -70,6 +70,7 @@ import System.FilePath (
  )
 
 import Hhp.GhcPkg
+import Hhp.Plan
 import Hhp.Types
 
 ----------------------------------------------------------------
@@ -91,11 +92,16 @@ getCompilerOptions ghcopts cradle pkgDesc hsFile = do
             maybe (unsafeHead "getCompilerOptions" components) snd $
                 findComponent cradle pkgDesc hsFile
     macroDirs <- generatedDirs dist comp
-    gopts <- getGHCOptions ghcopts cradle macroDirs binfo
+    mplan <- planDeps dist pkgDesc comp $ map fst components
     let idirs = includeDirectories rdir wdir $ cabalSourceDirs buildInfos ++ genDirs
-    dbPkgs <- ghcPkgListEx (cradlePkgDbStack cradle)
-    let compOpt = CompilerOptions gopts idirs (depPkgs dbPkgs)
-    return compOpt
+    case mplan of
+        Just (PlanDeps dbs uids) -> do
+            gopts <- getGHCOptions ghcopts (GlobalDb : map PackageDb dbs) macroDirs binfo
+            return $ CompilerOptions gopts idirs [] uids
+        Nothing -> do
+            gopts <- getGHCOptions ghcopts (cradlePkgDbStack cradle) macroDirs binfo
+            dbPkgs <- ghcPkgListEx (cradlePkgDbStack cradle)
+            return $ CompilerOptions gopts idirs (depPkgs dbPkgs) []
   where
     wdir = cradleCurrentDir cradle
     rdir = cradleRootDir cradle
@@ -183,6 +189,29 @@ findDistV2 rdir pd = do
       where
         dir' = takeDirectory dir
 
+-- | Packages in the cabal store are found only if "dist-newstyle" is used.
+planDeps
+    :: DistDir
+    -> PackageDescription
+    -> ComponentName
+    -> [ComponentName]
+    -> IO (Maybe PlanDeps)
+planDeps (DistV1 _) _ _ _ = return Nothing
+planDeps (DistV2 dir) pd target cnames = do
+    ver <- getGHC
+    getPlanDeps top ("ghc-" ++ display ver) pkg (planName target) $
+        map planName cnames
+  where
+    -- dist-newstyle/build/<platform>/ghc-<version>/<package>
+    top = iterate takeDirectory dir !! 4
+    pkg = unPackageName $ C.pkgName $ P.package pd
+    planName cname = case cname of
+        MainLib -> "lib"
+        SubLib n -> "lib:" ++ n
+        Exe n -> "exe:" ++ n
+        Test n -> "test:" ++ n
+        Bench n -> "bench:" ++ n
+
 -- | Directories which depend on the optimization level.
 optDirs :: [FilePath]
 optDirs = ["", "noopt", "opt"]
@@ -247,13 +276,13 @@ parseCabalFile file = do
 ----------------------------------------------------------------
 
 getGHCOptions
-    :: [GHCOption] -> Cradle -> [FilePath] -> BuildInfo -> IO [GHCOption]
-getGHCOptions ghcopts cradle macroDirs binfo = do
+    :: [GHCOption] -> [GhcPkgDb] -> [FilePath] -> BuildInfo -> IO [GHCOption]
+getGHCOptions ghcopts dbStack macroDirs binfo = do
     cabalCpp <- cabalCppOptions macroDirs
     let cpps = map ("-optP" ++) $ P.cppOptions binfo ++ cabalCpp
     return $ ghcopts ++ pkgDb ++ exts ++ [lang] ++ libs ++ libDirs ++ cpps
   where
-    pkgDb = ghcDbStackOpts $ cradlePkgDbStack cradle
+    pkgDb = ghcDbStackOpts dbStack
     lang = maybe "-XHaskell98" (("-X" ++) . display) $ P.defaultLanguage binfo
     libDirs = map ("-L" ++) $ extLibDirs binfo
     exts = map (("-X" ++) . display) $ P.usedExtensions binfo
