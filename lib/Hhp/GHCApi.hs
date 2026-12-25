@@ -101,14 +101,15 @@ initializeFlagsWithCradle
     -> Cradle
     -> Maybe FilePath
     -> Ghc (Reset, GetHSDir)
-initializeFlagsWithCradle opt cradle mHsFile
-    | cabal = withCabal <|> withSandbox
-    | otherwise = withSandbox
+initializeFlagsWithCradle opt cradle mHsFile = do
+    -- "reset" must start from here, not from flags of another component.
+    df0 <- G.getSessionDynFlags
+    if cabal then withCabal df0 <|> withSandbox df0 else withSandbox df0
   where
     mCradleFile = cradleCabalFile cradle
     cabal = isJust mCradleFile
     ghcopts = ghcOpts opt
-    withCabal = do
+    withCabal df0 = do
         pkgDesc <- liftIO $ parseCabalFile $ fromJust mCradleFile
         let reset = makeReset pkgDesc
             gethsd = getHsSourceDir cradle pkgDesc
@@ -117,13 +118,13 @@ initializeFlagsWithCradle opt cradle mHsFile
       where
         makeReset pkgDesc mfn = do
             compOpts <- liftIO $ getCompilerOptions ghcopts cradle pkgDesc mfn
-            initSession CabalPkg opt compOpts
-    withSandbox = do
+            initSession CabalPkg opt compOpts df0
+    withSandbox df0 = do
         reset mHsFile
         return (reset, gethsd)
       where
         gethsd _ = Nothing
-        reset _ = initSession SingleFile opt compOpts
+        reset _ = initSession SingleFile opt compOpts df0
           where
             pkgOpts = ghcDbStackOpts $ cradlePkgDbStack cradle
             compOpts
@@ -138,9 +139,9 @@ initSession
     :: Build
     -> Options
     -> CompilerOptions
+    -> DynFlags
     -> Ghc ()
-initSession build Options{} CompilerOptions{..} = do
-    df <- G.getSessionDynFlags
+initSession build Options{} CompilerOptions{..} df =
     void $
         G.setSessionDynFlags
             =<< addCmdOpts
