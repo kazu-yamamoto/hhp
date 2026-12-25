@@ -22,13 +22,13 @@ module Main where
 import Control.Concurrent (MVar, forkIO, newEmptyMVar, putMVar, readMVar)
 import Control.Exception (Exception, SomeException (..))
 import qualified Control.Exception as E
-import Control.Monad (void, when)
+import Control.Monad (filterM, void, when)
 import Data.IORef
 import Data.Set (Set)
 import qualified Data.Set as S
 import Data.Version (showVersion)
 import System.Console.GetOpt
-import System.Directory (setCurrentDirectory)
+import System.Directory (doesFileExist, setCurrentDirectory)
 import System.Environment (getArgs)
 import System.IO (hFlush, stdout)
 
@@ -223,9 +223,9 @@ checkStx opt set file = do
 
 newFileSet :: Set FilePath -> FilePath -> Ghc (Set FilePath)
 newFileSet set file = do
-    let set1
-            | S.member file set = set
-            | otherwise = S.insert file set
+    -- Files checked before may have been removed or renamed.
+    others <- liftIO $ filterM doesFileExist $ S.toList set
+    let set1 = S.insert file $ S.fromList others
     mf <- getMainFileToBeDeleted file
     return $ case mf of
         Nothing -> set1
