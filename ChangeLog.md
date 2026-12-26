@@ -1,5 +1,9 @@
 # ChangeLog for HHP(Happy Haskell Programming)
 
+## Unreleased
+
+- Move doc files to extra-doc-files. [#30](https://github.com/kazu-yamamoto/hhp/pull/30)
+
 ## 2026-12-25 v1.1.0
 
 `hhpc check` now exits with 1 if there are errors.
