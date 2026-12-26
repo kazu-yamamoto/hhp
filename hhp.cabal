@@ -36,9 +36,9 @@ data-files:
     hhp-pkg.el
 
 data-dir:           elisp
+extra-doc-files:    README.md
+                    ChangeLog.md
 extra-source-files:
-    ChangeLog.md
-    README.md
     test/data/*.cabal
     test/data/*.hs
     test/data/broken-cabal/*.cabal
